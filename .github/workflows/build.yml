@@ -12,7 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Java 17      - name: Verify Java
+      - name: Set up Java 17
+      - name: Force Java 17
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME" >> $GITHUB_ENV
+          echo "$JAVA_HOME/bin" >> $GITHUB_PATH
+          java -version
+      - name: Verify Java
         run: |
           java -version
           echo "JAVA_HOME=$JAVA_HOME"
