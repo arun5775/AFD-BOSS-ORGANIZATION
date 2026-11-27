@@ -18,7 +18,7 @@ jobs:
 
       - name: Prepare Flutter project
         run: |
-          flutter create --platforms=android --org com.afd .
+          flutter create --project-name afd_boss_organization --platforms=android --org com.afd .
           mkdir -p lib/core lib/services lib/screens lib/widgets lib/models
           cp core_theme.dart lib/core/theme.dart
           cp core_router.dart lib/core/router.dart
