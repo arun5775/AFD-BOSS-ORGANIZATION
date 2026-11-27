@@ -1,0 +1,43 @@
+name: AFD Android Demo APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+
+      - name: Prepare Flutter project
+        run: |
+          flutter create --platforms=android --org com.afd .
+          mkdir -p lib/core lib/services lib/screens lib/widgets lib/models
+          cp core_theme.dart lib/core/theme.dart
+          cp core_router.dart lib/core/router.dart
+          cp main.dart lib/main.dart
+          cp home_tab.dart lib/screens/home_tab.dart
+          cp main_screen.dart lib/screens/main_screen.dart
+          cp maintenance_screen.dart lib/screens/maintenance_screen.dart
+          cp splash_screen.dart lib/screens/splash_screen.dart
+          cp webview_screen.dart lib/screens/webview_screen.dart
+          cp prediction_panel.dart lib/widgets/prediction_panel.dart
+          cp services_bot_service.dart lib/services/bot_service.dart
+          cp services_api_client.dart lib/services/api_client.dart
+
+      - name: Build demo APK
+        run: |
+          flutter pub get
+          flutter build apk --debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AFD-BOSS-DEMO-APK
+          path: build/app/outputs/flutter-apk/app-debug.apk
