@@ -1,0 +1,15 @@
+feature_id,feature_name,category,description,implementation_file,dependencies,api_endpoint,status
+F-001,Splash Screen,UI,Initial launch screen with branding,screens/splash_screen.dart,,,planned
+F-002,Main Navigation Shell,UI,Primary app navigation and tab switching,screens/main_screen.dart,,,planned
+F-003,Home Tab,UI,Main dashboard/home view with prediction entry point,screens/home_tab.dart,,,planned
+F-004,AI Prediction Panel,Core,Core prediction interface with AI/quantum themed UI,widgets/prediction_panel.dart,wakelock_plus,https://AFD.AFD.online/settings.json,planned
+F-005,Bot Service,Backend,Communication with backend bot/API for predictions and user data,services/bot_service.dart,http,shared_preferences,https://AFD.AFD.online/users.json,planned
+F-006,Maintenance Mode,UI,System maintenance overlay screen,screens/maintenance_screen.dart,,,planned
+F-007,WebView Screen,UI,Embedded web content viewer for external URLs,screens/webview_screen.dart,webview_flutter,url_launcher,https://t.me/AFD,planned
+F-008,Wake Lock,System,Prevents device sleep during active prediction sessions,,wakelock_plus,,,planned
+F-009,Device Fingerprinting,System,Collects device info for API authentication,services/bot_service.dart,device_info_plus,,,planned
+F-010,Local Preferences,Storage,Persistent key-value storage for settings and cache,,shared_preferences,,,planned
+F-011,Bet Placement,Core,Places AFD bets via UI scraping/API,widgets/prediction_panel.dart,http,https://AFD.AFD.online/users.json,planned
+F-012,Quantum Server Connection,Backend,Connects to quantum-themed backend servers,services/bot_service.dart,http,https://AFD.AFD.online/settings.json,planned
+F-013,Google Fonts,UI,Custom typography (Roboto) throughout app,,google_fonts,,,planned
+F-014,SHA-256 Hashing,Security,Cryptographic hashing for API requests/security,,crypto,,,planned
