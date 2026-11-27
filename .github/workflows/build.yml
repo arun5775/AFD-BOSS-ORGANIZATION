@@ -30,13 +30,6 @@ jobs:
           flutter-version: '3.24.5'
           channel: stable
 
-      - name: Verify Java used by Flutter
-        run: |
-          flutter doctor -v
-          cd android
-          chmod +x gradlew
-          ./gradlew --version
-
       - name: Prepare Flutter project
         run: |
           flutter create --project-name afd_boss_organization --platforms=android --org com.afd .
