@@ -1,35 +1,37 @@
+
 name: afd_boss_organization
 description: AFD BOSS ORGANIZATION Prediction App
+publish_to: 'none'
 version: 1.0.0+16
 
 environment:
   sdk: ">=3.2.0 <4.0.0"
-  flutter: ">=3.22.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  # Core features from binary analysis
-  wakelock_plus: ^1.2.0
-  webview_flutter: ^4.4.0
-  url_launcher: ^6.2.0
-  http: ^1.2.0
-  shared_preferences: ^2.2.0
-  device_info_plus: ^10.0.0
-  path_provider: ^2.1.0
-  google_fonts: ^6.1.0
-  crypto: ^3.0.0
-  path: ^1.9.0
-  vector_math: ^2.1.0
-  flutter_riverpod: ^2.4.0
+
+  wakelock_plus: 1.2.0
+  webview_flutter: 4.10.0
+  url_launcher: 6.3.1
+  http: 1.2.0
+  shared_preferences: 2.2.3
+  device_info_plus: 10.1.2
+  package_info_plus: 8.0.2
+  path_provider: 2.1.0
+  google_fonts: 6.1.0
+  crypto: 3.0.3
+  path: 1.9.0
+  vector_math: 2.1.0
+  flutter_riverpod: 2.4.10
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.0
+  flutter_lints: 3.0.0
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/
-    - assets/fonts/MaterialIcons-Regular.otf
+    - assets/fonts/
