@@ -22,7 +22,7 @@ dependencies:
   google_fonts: 6.1.0
   crypto: 3.0.3
   path: 1.9.0
-  vector_math: 2.1.0
+  vector_math: ^2.1.4
   flutter_riverpod: 2.4.10
 
 dev_dependencies:
