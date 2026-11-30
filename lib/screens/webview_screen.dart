@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -24,6 +25,9 @@ class _WebViewScreenState extends State<WebViewScreen> {
   static const String defaultGameUrl = 'https://9k545.com/login';
   static const String _lastUrlKey = 'afd_last_game_url';
 
+  Timer? _autoLoop;
+  bool _loopRunning = false;
+
   @override
   void initState() {
     super.initState();
@@ -39,14 +43,37 @@ class _WebViewScreenState extends State<WebViewScreen> {
               await prefs.setString(_lastUrlKey, url);
             }
             await _syncBalanceFromPage();
-            if (widget.autoTriggerPayload != null) {
-              await runAutoBetOnPage(widget.autoTriggerPayload!);
+            if (widget.autoTriggerPayload != null && !_loopRunning) {
+              _startAutoLoop();
             }
           },
         ),
       );
 
     _loadInitialPage();
+  }
+
+  @override
+  void dispose() {
+    _autoLoop?.cancel();
+    super.dispose();
+  }
+
+  void _startAutoLoop() {
+    _autoLoop?.cancel();
+    setState(() => _loopRunning = true);
+    _runSingleBetStep();
+    _autoLoop = Timer.periodic(const Duration(seconds: 6), (_) async {
+      if (!mounted || !_loopRunning) return;
+      await _runSingleBetStep();
+    });
+  }
+
+  void _stopAutoLoop() {
+    _autoLoop?.cancel();
+    if (mounted) {
+      setState(() => _loopRunning = false);
+    }
   }
 
   Future<void> _loadInitialPage() async {
@@ -75,51 +102,69 @@ class _WebViewScreenState extends State<WebViewScreen> {
     } catch (_) {}
   }
 
-  Future<bool> runAutoBetOnPage(Map<String, dynamic> payload) async {
+  Future<bool> _runSingleBetStep() async {
     await _syncBalanceFromPage();
-    final strategy = (payload['strategy'] ?? 'COLOR').toString().toUpperCase();
-    final amount = (payload['bet_amount'] ?? '').toString();
+    final strategy = (widget.autoTriggerPayload?['strategy'] ?? 'COLOR').toString().toUpperCase();
+    final amount = (widget.autoTriggerPayload?['bet_amount'] ?? '100').toString();
 
     try {
       final raw = await _controller.runJavaScriptReturningResult('''
         (() => {
-          const allEls = Array.from(document.querySelectorAll('button, div, span, a'));
-          const targetWord = "$strategy".includes("BIG") ? "BIG" : ("$strategy".includes("SMALL") ? "SMALL" : "GREEN");
-          const pick = allEls.find(el => {
-            const t = (el.innerText || '').trim().toUpperCase();
-            return t === targetWord || t.includes('SELECT ' + targetWord);
-          });
-          if (pick) { pick.click(); }
+          const visible = (el) => {
+            if (!el) return false;
+            const r = el.getBoundingClientRect();
+            const s = window.getComputedStyle(el);
+            return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden';
+          };
 
-          if ("$amount".length > 0) {
-            const amtNum = Number("$amount");
-            if (!isNaN(amtNum) && amtNum > 0) {
-              const amtBtn = allEls.find(el => (el.innerText || '').trim() === String(Math.round(amtNum)));
-              if (amtBtn) amtBtn.click();
-              const inputs = Array.from(document.querySelectorAll('input[type="number"], input[type="text"]'));
-              const amtInput = inputs.find(i => !i.disabled && i.offsetParent !== null);
-              if (amtInput) {
-                amtInput.value = String(amtNum);
-                amtInput.dispatchEvent(new Event('input', { bubbles: true }));
-                amtInput.dispatchEvent(new Event('change', { bubbles: true }));
-              }
+          const allEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
+          const targetWord = "$strategy".includes("BIG") ? "BIG" : ("$strategy".includes("SMALL") ? "SMALL" : "GREEN");
+
+          const hasModal = allEls.some(el => {
+            const t = (el.innerText || '').toUpperCase();
+            return t.includes('SELECT BIG') || t.includes('SELECT SMALL') || t.includes('SELECT GREEN') || t.includes('SELECT RED');
+          });
+
+          if (!hasModal) {
+            const pick = allEls.find(el => {
+              const t = (el.innerText || '').trim().toUpperCase();
+              return t === targetWord || t.includes('SELECT ' + targetWord);
+            });
+            if (pick) {
+              pick.scrollIntoView({ behavior: 'instant', block: 'center' });
+              pick.click();
             }
           }
 
-          setTimeout(() => {
-            const btns = Array.from(document.querySelectorAll('button, div, span, a'));
-            const confirmBtn = btns.find(el => {
-              const t = (el.innerText || '').trim().toUpperCase();
-              return t.includes('CONFIRM') || t.includes('PLACE BET') || t.includes('SUBMIT') || t === 'BET' || t.includes('AGREE');
-            });
-            if (confirmBtn) confirmBtn.click();
-          }, 350);
+          const amtNum = Number("$amount");
+          if (!isNaN(amtNum) && amtNum > 0) {
+            const amtBtn = allEls.find(el => (el.innerText || '').trim() === String(Math.round(amtNum)));
+            if (amtBtn) amtBtn.click();
+          }
 
-          return pick ? 'BET_FLOW_' + targetWord : 'NO_TARGET';
+          setTimeout(() => {
+            const btns = Array.from(document.querySelectorAll('button, div, span, a')).filter(el => {
+              const r = el.getBoundingClientRect();
+              const s = window.getComputedStyle(el);
+              return r.width > 40 && r.height >= 28 && s.display !== 'none' && s.visibility !== 'hidden';
+            });
+
+            const submitBtn = btns.find(el => {
+              const t = (el.innerText || '').trim().toUpperCase();
+              return t.startsWith('TOTAL AMOUNT') || t.includes('CONFIRM') || t.includes('PLACE BET') || t.includes('SUBMIT') || t === 'BET' || t === 'BET NOW';
+            });
+
+            if (submitBtn) {
+              submitBtn.scrollIntoView({ behavior: 'instant', block: 'end' });
+              submitBtn.click();
+            }
+          }, 450);
+
+          return hasModal ? 'MODAL_SUBMIT_' + targetWord : 'OPENED_' + targetWord;
         })();
       ''');
       final res = raw.toString().replaceAll('"', '');
-      return res.startsWith('BET_FLOW_');
+      return res.startsWith('MODAL_SUBMIT_') || res.startsWith('OPENED_');
     } catch (_) {
       return false;
     }
@@ -148,33 +193,31 @@ class _WebViewScreenState extends State<WebViewScreen> {
         padding: const EdgeInsets.all(10),
         color: const Color(0xFF0A0A0F),
         child: SafeArea(
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFA3E635),
-              foregroundColor: const Color(0xFF061018),
-            ),
-            onPressed: () async {
-              await _syncBalanceFromPage();
-              final jsHit = await runAutoBetOnPage({
-                'strategy': widget.autoTriggerPayload?['strategy'] ?? 'COLOR',
-                'bet_amount': widget.autoTriggerPayload?['bet_amount'] ?? 100,
-              });
-              bool apiHit = false;
-              try {
-                apiHit = await BotService().placeBet({
-                  'action': 'bet',
-                  'strategy': widget.autoTriggerPayload?['strategy'] ?? 'COLOR',
-                });
-              } catch (_) {}
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(jsHit || apiHit ? 'AUTO BET TRIGGERED' : 'SENT TO GAME'),
-                  backgroundColor: const Color(0xFF00E676),
+          child: Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _loopRunning ? const Color(0xFFEF4444) : const Color(0xFFA3E635),
+                    foregroundColor: _loopRunning ? Colors.white : const Color(0xFF061018),
+                  ),
+                  onPressed: () async {
+                    if (_loopRunning) {
+                      _stopAutoLoop();
+                      return;
+                    }
+                    _startAutoLoop();
+                    try {
+                      await BotService().placeBet({'action': 'auto_bet_start'});
+                    } catch (_) {}
+                  },
+                  child: Text(
+                    _loopRunning ? 'STOP AUTO BET' : 'AUTO BET',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ),
-              );
-            },
-            child: const Text('AUTO BET', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ],
           ),
         ),
       ),
