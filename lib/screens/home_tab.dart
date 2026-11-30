@@ -1,107 +1,505 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'prediction_panel.dart';
+import '../services/bot_service.dart';
+import 'webview_screen.dart';
 
-class HomeTab extends StatelessWidget {
+class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
 
   @override
+  State<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<HomeTab> {
+  String _duration = '30 sec';
+  String _strategy = 'COLOR';
+  bool _safetyVisible = true;
+  bool _botRunning = false;
+  int _secondsLeft = 13;
+  int _runtimeSeconds = 0;
+
+  double _balance = 300;
+  double _baseBet = 100;
+  double _multiplier = 1.5;
+  double _targetBalance = 30000;
+  int _maxLosses = 5;
+  double _stopLoss = 5000;
+
+  double _currentBet = 100;
+  double _profit = 0;
+  int _wins = 0;
+  int _lossStreak = 0;
+  int _totalBets = 0;
+  String _signal = 'STANDBY';
+  String _lastStatus = 'READY';
+
+  Timer? _ticker;
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  void _toggleBot() {
+    if (_botRunning) {
+      _ticker?.cancel();
+      setState(() {
+        _botRunning = false;
+        _signal = 'STANDBY';
+        _lastStatus = 'PAUSED';
+      });
+      return;
+    }
+
+    setState(() {
+      _botRunning = true;
+      _currentBet = _baseBet;
+      _signal = _strategy == 'COLOR' ? 'GREEN / RED' : (_strategy == 'BIG/SMALL' ? 'BIG' : 'MIXED');
+      _lastStatus = 'AUTO BET ACTIVE';
+    });
+
+    _ticker = Timer.periodic(const Duration(seconds: 1), (timer) async {
+      if (!mounted) return;
+      setState(() {
+        _runtimeSeconds++;
+        if (_secondsLeft > 1) {
+          _secondsLeft--;
+        } else {
+          _secondsLeft = _duration == '30 sec' ? 30 : 60;
+        }
+      });
+
+      if (_secondsLeft == 1) {
+        await _executeBotCycle();
+      }
+    });
+  }
+
+  Future<void> _executeBotCycle() async {
+    if (_balance >= _targetBalance || _lossStreak >= _maxLosses || (_balance - _currentBet) < _stopLoss) {
+      _toggleBot();
+      return;
+    }
+
+    final payload = {
+      'mode': _duration,
+      'strategy': _strategy,
+      'bet_amount': _currentBet,
+      'multiplier': _multiplier,
+      'period_seconds_left': _secondsLeft,
+    };
+
+    bool executed = false;
+    try {
+      executed = await BotService().placeBet(payload);
+    } catch (_) {
+      executed = false;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _totalBets++;
+      if (executed) {
+        _wins++;
+        _lossStreak = 0;
+        final gained = _currentBet * 0.9;
+        _balance += gained;
+        _profit += gained;
+        _currentBet = _baseBet;
+        _lastStatus = 'AFD_BET_EXECUTED';
+      } else {
+        _lossStreak++;
+        _balance -= _currentBet;
+        _profit -= _currentBet;
+        _currentBet = double.parse((_currentBet * _multiplier).toStringAsFixed(2));
+        _lastStatus = 'SERVER / SIMULATED CYCLE';
+      }
+    });
+  }
+
+  String _formatDuration(int totalSec) {
+    final h = (totalSec ~/ 3600).toString().padLeft(2, '0');
+    final m = ((totalSec % 3600) ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSec % 60).toString().padLeft(2, '0');
+    return '$h:$m:$s';
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+    final accuracy = _totalBets == 0 ? 0 : ((_wins / _totalBets) * 100).round();
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF07131F), Color(0xFF04080E)],
+        ),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('SELECT WINGO DURATION', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(child: _durationTile('30 sec', 'SELECTED', true)),
+                      const SizedBox(width: 8),
+                      Expanded(child: _durationTile('1 Min', 'AVAILABLE', true)),
+                      const SizedBox(width: 8),
+                      Expanded(child: _durationTile('3 Min', 'LOCKED', false)),
+                      const SizedBox(width: 8),
+                      Expanded(child: _durationTile('5 Min', 'LOCKED', false)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _card(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('LIVE ROUND • WAITING', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                        const SizedBox(height: 6),
+                        Text(
+                          '00:${_secondsLeft.toString().padLeft(2, '0')}',
+                          style: const TextStyle(color: Color(0xFFA3E635), fontSize: 34, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text('PERIOD • ----', style: TextStyle(color: Color(0xFF64748B), fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: 84,
+                    height: 84,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        CircularProgressIndicator(
+                          value: (_secondsLeft / 30).clamp(0.0, 1.0),
+                          strokeWidth: 6,
+                          color: const Color(0xFF22D3EE),
+                          backgroundColor: const Color(0xFF1E293B),
+                        ),
+                        Text(
+                          '${((_secondsLeft / 30) * 100).round()}%',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _card(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('AI SIGNAL', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                      const SizedBox(height: 4),
+                      Text(_signal, style: const TextStyle(color: Color(0xFF22D3EE), fontSize: 22, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      Text(_lastStatus, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
+                    ],
+                  ),
+                  const Icon(Icons.auto_awesome, color: Color(0xFF818CF8), size: 42),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFA3E635),
+                  foregroundColor: const Color(0xFF061018),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const WebViewScreen(initialUrl: 'https://AFD.AFD.online'),
+                    ),
+                  );
+                },
+                child: const Text('▶  OPEN GAME  »', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            _card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: const [
+                      Text('QUICK CONFIG', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text('BOT STRATEGY', style: TextStyle(color: Color(0xFF64748B), fontSize: 11)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: ['COLOR', 'BIG/SMALL', 'MIXED'].map((mode) {
+                      final active = _strategy == mode;
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _strategy = mode),
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: active ? const Color(0xFFA3E635) : const Color(0xFF0B1320),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              mode,
+                              style: TextStyle(
+                                color: active ? const Color(0xFF061018) : const Color(0xFF94A3B8),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: _numBox('BASE BET', '₹${_baseBet.toStringAsFixed(0)}', (v) => _baseBet = v)),
+                      const SizedBox(width: 10),
+                      Expanded(child: _numBox('MULTIPLIER', 'x$_multiplier', (v) => _multiplier = v)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: () => setState(() => _safetyVisible = !_safetyVisible),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          _safetyVisible ? '⊖ HIDE SAFETY SETTINGS' : '⊕ SHOW SAFETY SETTINGS',
+                          style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.w600),
+                        ),
+                        Icon(_safetyVisible ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: const Color(0xFF94A3B8)),
+                      ],
+                    ),
+                  ),
+                  if (_safetyVisible) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(child: _numBox('TARGET BALANCE', '₹${_targetBalance.toStringAsFixed(0)}', (v) => _targetBalance = v)),
+                        const SizedBox(width: 10),
+                        Expanded(child: _numBox('MAX LOSSES', '#$_maxLosses', (v) => _maxLosses = v.toInt())),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    _numBox('CAPITAL FLOOR / STOP LOSS', '₹${_stopLoss.toStringAsFixed(0)}', (v) => _stopLoss = v),
+                  ],
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _botRunning ? const Color(0xFFEF4444) : const Color(0xFFA3E635),
+                        foregroundColor: _botRunning ? Colors.white : const Color(0xFF061018),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      onPressed: _toggleBot,
+                      child: Text(
+                        _botRunning ? '■  STOP AUTO BOT' : '⚡  START AUTO BOT',
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: _statTile('BALANCE', '₹${_balance.toStringAsFixed(0)}', const Color(0xFF38BDF8))),
+                const SizedBox(width: 10),
+                Expanded(child: _statTile('BOT', _botRunning ? 'RUNNING' : 'STANDBY', const Color(0xFF22D3EE))),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _card(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Account Balance', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                      const SizedBox(height: 4),
+                      Text('₹${_balance.toStringAsFixed(0)}', style: const TextStyle(color: Color(0xFFA3E635), fontSize: 22, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFA3E635)),
+                    ),
+                    child: const Text('OK', style: TextStyle(color: Color(0xFFA3E635), fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: _statTile('Current Bet', '₹${_currentBet.toStringAsFixed(0)}', const Color(0xFF38BDF8))),
+                const SizedBox(width: 10),
+                Expanded(child: _statTile('Total Profit', '₹${_profit.toStringAsFixed(0)}', const Color(0xFFA3E635))),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: _statTile('Wins', '$_wins', const Color(0xFFA3E635))),
+                const SizedBox(width: 10),
+                Expanded(child: _statTile('Loss Streak', '$_lossStreak/$_maxLosses', const Color(0xFFFACC15))),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: _statTile('Total Bets', '$_totalBets', const Color(0xFF38BDF8))),
+                const SizedBox(width: 10),
+                Expanded(child: _statTile('Accuracy', '$accuracy%', const Color(0xFF22D3EE))),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _card(
+              child: Center(
+                child: Text(
+                  '⏱  RUNTIME: ${_formatDuration(_runtimeSeconds)}',
+                  style: const TextStyle(color: Color(0xFFA3E635), fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _card({required Widget child}) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFF0D1726),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFF1E293B)),
+    ),
+    child: child,
+  );
+
+  Widget _durationTile(String label, String sub, bool enabled) {
+    final selected = _duration == label;
+    return GestureDetector(
+      onTap: enabled ? () => setState(() => _duration = label) : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFF1A2E14) : const Color(0xFF08101A),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: selected ? const Color(0xFFA3E635) : const Color(0xFF1E293B)),
+        ),
+        child: Column(
+          children: [
+            Text(label, style: TextStyle(color: enabled ? Colors.white : const Color(0xFF64748B), fontWeight: FontWeight.bold, fontSize: 12)),
+            const SizedBox(height: 2),
+            Text(sub, style: TextStyle(color: selected ? const Color(0xFFA3E635) : const Color(0xFF64748B), fontSize: 9)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _numBox(String label, String valueText, ValueChanged<double> onSet) {
+    return GestureDetector(
+      onTap: () async {
+        final ctrl = TextEditingController(text: valueText.replaceAll(RegExp(r'[^0-9.]'), ''));
+        final res = await showDialog<String>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFF0D1726),
+            title: Text(label, style: const TextStyle(color: Colors.white, fontSize: 15)),
+            content: TextField(
+              controller: ctrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: const TextStyle(color: Colors.white),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('Save')),
+            ],
+          ),
+        );
+        final parsed = double.tryParse(res ?? '');
+        if (parsed != null && parsed > 0) {
+          setState(() => onSet(parsed));
+        }
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Home',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 32),
-          const Text(
-            'AI PREDICTION ENGINE',
-            style: TextStyle(fontSize: 18, color: Color(0xFF9E9E9E)),
-          ),
-          const SizedBox(height: 24),
-          PredictionPanel(
-            onPredictionComplete: (result) {
-              // Handle prediction result
-              print('Prediction complete: ${result.numbers}');
-            },
-          ),
-          const SizedBox(height: 32),
-          const Text(
-            'QUANTUM SERVER STATUS',
-            style: TextStyle(fontSize: 18, color: Color(0xFF9E9E9E)),
-          ),
-          const SizedBox(height: 8),
-          _StatusChip(status: 'ONLINE'),
-          const SizedBox(height: 32),
-          const Text(
-            'Recent Activity',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          _RecentBet(
-            numbers: [28, 35, 42],
-            confidence: 94.2,
-            time: '2h ago',
+          Text(label, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              color: const Color(0xFF070D16),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFF1E293B)),
+            ),
+            child: Text(valueText, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
           ),
         ],
       ),
     );
   }
-}
 
-class _StatusChip extends StatelessWidget {
-  final String status;
-  const _StatusChip({required this.status});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+  Widget _statTile(String title, String value, Color color) => Container(
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: const Color(0xFF0A0A0F),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: const Color(0xFF6C63FF)),
+      color: const Color(0xFF0D1726),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFF1E293B)),
     ),
-    child: Text(
-      status,
-      style: const TextStyle(color: Color(0xFF6C63FF), fontSize: 12),
-    ),
-  );
-}
-
-class _RecentBet extends StatelessWidget {
-  final List<int> numbers;
-  final double confidence;
-  final String time;
-  const _RecentBet({
-    required this.numbers,
-    required this.confidence,
-    required this.time,
-  });
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Bet placed: ${numbers.join(', ')}',
-            style: const TextStyle(fontSize: 14),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Confidence: ${confidence.toStringAsFixed(1)}%',
-            style: TextStyle(color: const Color(0xFF9E9E9E), fontSize: 12),
-          ),
-          Text(
-            time,
-            style: TextStyle(color: const Color(0xFF9E9E9E), fontSize: 10),
-          ),
-        ],
-      ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+        const SizedBox(height: 4),
+        Text(value, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.bold)),
+      ],
     ),
   );
 }
