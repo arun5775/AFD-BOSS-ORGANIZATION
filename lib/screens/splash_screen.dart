@@ -28,15 +28,15 @@ class _SplashScreenState extends State<SplashScreen> {
           mainAxisSize: MainAxisSize.min,
           children: const [
             Text(
-              'TKG // FUTURISTIC BOT V5',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF38BDF8)),
+              'BOSS',
+              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 4, color: Color(0xFFA3E635)),
             ),
             SizedBox(height: 20),
-            CircularProgressIndicator(color: Color(0xFFA3E635)),
+            CircularProgressIndicator(color: Color(0xFF22D3EE)),
             SizedBox(height: 14),
             Text(
               'CHECKING SERVER ACCESS...',
-              style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+              style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
             ),
           ],
         ),

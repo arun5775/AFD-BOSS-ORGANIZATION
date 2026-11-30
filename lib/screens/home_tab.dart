@@ -43,13 +43,13 @@ class _HomeTabState extends State<HomeTab> {
     super.dispose();
   }
 
-  Future<void> _openGame() async {
+  Future<void> _openGame({bool triggerAutoBet = false}) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => WebViewScreen(
           initialUrl: gameLoginUrl,
-          autoTriggerPayload: _botRunning
+          autoTriggerPayload: triggerAutoBet
               ? {
                   'duration': _duration,
                   'strategy': _strategy,
@@ -68,7 +68,7 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  void _toggleBot() {
+  Future<void> _toggleBot() async {
     if (_botRunning) {
       _ticker?.cancel();
       setState(() {
@@ -85,11 +85,15 @@ class _HomeTabState extends State<HomeTab> {
       _signal = _strategy == 'COLOR'
           ? 'GREEN / RED'
           : (_strategy == 'BIG/SMALL' ? 'BIG' : 'MIXED');
-      _lastStatus = 'AUTO BOT ARMED ($gameLoginUrl)';
+      _lastStatus = 'LAUNCHING GAME & AUTO BET...';
     });
 
+    await _executeBotCycle();
+    await _openGame(triggerAutoBet: true);
+
+    _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 1), (timer) async {
-      if (!mounted) return;
+      if (!mounted || !_botRunning) return;
       setState(() {
         _runtimeSeconds++;
         if (_secondsLeft > 1) {
@@ -107,7 +111,13 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> _executeBotCycle() async {
     if (_balance > 0 && (_balance >= _targetBalance || _lossStreak >= _maxLosses || (_balance - _currentBet) < _stopLoss)) {
-      _toggleBot();
+      _ticker?.cancel();
+      if (mounted) {
+        setState(() {
+          _botRunning = false;
+          _lastStatus = 'SAFETY LIMIT REACHED';
+        });
+      }
       return;
     }
 
@@ -264,7 +274,7 @@ class _HomeTabState extends State<HomeTab> {
                   foregroundColor: const Color(0xFF061018),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                onPressed: _openGame,
+                onPressed: () => _openGame(triggerAutoBet: false),
                 child: const Text('▶  OPEN GAME  »', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               ),
             ),
