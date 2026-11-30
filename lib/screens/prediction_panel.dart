@@ -43,17 +43,15 @@ class _PredictionPanelState extends State<PredictionPanel> {
   PredictionStatus _status = PredictionStatus.idle;
   PredictionResult? _result;
   String? _error;
-  final WakeLock _wakeLock = WakelockProvider.keepAwake();
-
-  @override
+@override
   void initState() {
     super.initState();
-    _wakeLock.lock();
+    WakelockPlus.enable();
   }
 
   @override
   void dispose() {
-    _wakeLock.unlock();
+    WakelockPlus.disable();
     super.dispose();
   }
 

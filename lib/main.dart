@@ -12,8 +12,7 @@ Future<void> main() async {
   await WakelockPlus.enable();
 
   // 2. Initialize device info
-  final _deviceInfo = await DeviceInfoPlugin().androidInfo;
-  final prefs = await SharedPreferences.getInstance();
+final prefs = await SharedPreferences.getInstance();
 
   // 3. Load persisted state (last prediction, tokens, etc.)
   final String? lastToken = prefs.getString('auth_token');

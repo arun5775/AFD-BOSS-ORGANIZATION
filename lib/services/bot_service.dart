@@ -4,6 +4,8 @@ import 'package:http/http.dart' as http;
 class BotService {
   static final BotService _instance = BotService._internal();
   factory BotService() => _instance;
+  final http.Client _client;
+
   BotService._internal() : _client = http.Client();
 
   static const String baseUrl = 'https://AFD.AFD.online';
