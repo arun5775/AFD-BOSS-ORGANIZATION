@@ -23,15 +23,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
     );
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..loadRequest(
-        LoadRequestParams(
-          url: Uri.parse('https://AFD.AFD.online'),
-          headers: {
-            'User-Agent':
-                'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36',
-          },
-        ),
-      );
+      ..setUserAgent('Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36')
+      ..loadRequest(Uri.parse('https://AFD.AFD.online'));
   }
 
   @override
@@ -71,9 +64,12 @@ class _WebViewScreenState extends State<WebViewScreen> {
                   hintStyle: const TextStyle(color: Color(0xFF9E9E9E)),
                 ),
                 onSubmitted: (value) {
-                  _controller.loadRequest(
-                    LoadRequestParams(url: Uri.parse(value)),
-                  );
+                  final uri = Uri.tryParse(value.trim());
+                    if (uri != null && uri.hasScheme) {
+                      _controller.loadRequest(uri);
+                    } else if (value.trim().isNotEmpty) {
+                      _controller.loadRequest(Uri.parse('https://${value.trim()}'));
+                    }
                 },
               ),
             ),
