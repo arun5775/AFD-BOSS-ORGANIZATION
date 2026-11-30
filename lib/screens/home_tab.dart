@@ -11,6 +11,8 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab> {
+  static const String gameLoginUrl = 'https://9k545.com/login';
+
   String _duration = '30 sec';
   String _strategy = 'COLOR';
   bool _safetyVisible = true;
@@ -18,7 +20,7 @@ class _HomeTabState extends State<HomeTab> {
   int _secondsLeft = 13;
   int _runtimeSeconds = 0;
 
-  double _balance = 300;
+  double _balance = 0;
   double _baseBet = 100;
   double _multiplier = 1.5;
   double _targetBalance = 30000;
@@ -31,7 +33,7 @@ class _HomeTabState extends State<HomeTab> {
   int _lossStreak = 0;
   int _totalBets = 0;
   String _signal = 'STANDBY';
-  String _lastStatus = 'READY';
+  String _lastStatus = 'OPEN GAME & LOGIN TO SYNC BALANCE';
 
   Timer? _ticker;
 
@@ -41,13 +43,38 @@ class _HomeTabState extends State<HomeTab> {
     super.dispose();
   }
 
+  Future<void> _openGame() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WebViewScreen(
+          initialUrl: gameLoginUrl,
+          autoTriggerPayload: _botRunning
+              ? {
+                  'duration': _duration,
+                  'strategy': _strategy,
+                  'bet_amount': _currentBet,
+                }
+              : null,
+          onBalanceDetected: (bal) {
+            if (!mounted) return;
+            setState(() {
+              _balance = bal;
+              _lastStatus = 'GAME BALANCE SYNCED: ₹${bal.toStringAsFixed(0)}';
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   void _toggleBot() {
     if (_botRunning) {
       _ticker?.cancel();
       setState(() {
         _botRunning = false;
         _signal = 'STANDBY';
-        _lastStatus = 'PAUSED';
+        _lastStatus = 'AUTO BOT STOPPED';
       });
       return;
     }
@@ -55,8 +82,10 @@ class _HomeTabState extends State<HomeTab> {
     setState(() {
       _botRunning = true;
       _currentBet = _baseBet;
-      _signal = _strategy == 'COLOR' ? 'GREEN / RED' : (_strategy == 'BIG/SMALL' ? 'BIG' : 'MIXED');
-      _lastStatus = 'AUTO BET ACTIVE';
+      _signal = _strategy == 'COLOR'
+          ? 'GREEN / RED'
+          : (_strategy == 'BIG/SMALL' ? 'BIG' : 'MIXED');
+      _lastStatus = 'AUTO BOT ARMED ($gameLoginUrl)';
     });
 
     _ticker = Timer.periodic(const Duration(seconds: 1), (timer) async {
@@ -77,12 +106,13 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<void> _executeBotCycle() async {
-    if (_balance >= _targetBalance || _lossStreak >= _maxLosses || (_balance - _currentBet) < _stopLoss) {
+    if (_balance > 0 && (_balance >= _targetBalance || _lossStreak >= _maxLosses || (_balance - _currentBet) < _stopLoss)) {
       _toggleBot();
       return;
     }
 
     final payload = {
+      'game_url': gameLoginUrl,
       'mode': _duration,
       'strategy': _strategy,
       'bet_amount': _currentBet,
@@ -110,10 +140,12 @@ class _HomeTabState extends State<HomeTab> {
         _lastStatus = 'AFD_BET_EXECUTED';
       } else {
         _lossStreak++;
-        _balance -= _currentBet;
+        if (_balance >= _currentBet) {
+          _balance -= _currentBet;
+        }
         _profit -= _currentBet;
         _currentBet = double.parse((_currentBet * _multiplier).toStringAsFixed(2));
-        _lastStatus = 'SERVER / SIMULATED CYCLE';
+        _lastStatus = 'AUTO BET CYCLE SENT';
       }
     });
   }
@@ -232,14 +264,7 @@ class _HomeTabState extends State<HomeTab> {
                   foregroundColor: const Color(0xFF061018),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const WebViewScreen(initialUrl: 'https://AFD.AFD.online'),
-                    ),
-                  );
-                },
+                onPressed: _openGame,
                 child: const Text('▶  OPEN GAME  »', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               ),
             ),
