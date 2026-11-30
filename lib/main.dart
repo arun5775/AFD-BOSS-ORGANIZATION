@@ -9,7 +9,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // 1. Initialize wake lock (keeps screen on during predictions)
-  await WakelockProvider.enable();
+  await WakelockPlus.enable();
 
   // 2. Initialize device info
   final deviceInfo = await DeviceInfoPlugin().androidInfo;
