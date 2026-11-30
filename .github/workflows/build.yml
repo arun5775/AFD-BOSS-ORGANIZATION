@@ -1,39 +1,41 @@
+name: Build Android APK
 
-name: afd_boss_organization
-description: AFD BOSS ORGANIZATION Prediction App
-version: 1.0.0+16
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
-environment:
-  sdk: ">=3.2.0 <4.0.0"
-  flutter: ">=3.22.0"
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-dependencies:
-  flutter:
-    sdk: flutter
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-  wakelock_plus: ^1.2.0
-  webview_flutter: ^4.4.0
-  url_launcher: ^6.2.0
-  http: ^1.2.0
-  shared_preferences: ^2.2.0
-  device_info_plus: ^10.0.0
-  path_provider: ^2.1.0
-  google_fonts: ^6.1.0
-  crypto: ^3.0.0
-  path: ^1.9.0
-  vector_math: ^2.1.0
-  flutter_riverpod: ^2.4.0
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.0"
+          channel: stable
+          cache: true
 
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^3.0.0
+      - name: Install dependencies
+        run: flutter pub get
 
-dependency_overrides:
-  package_info_plus: 8.0.2
+      - name: Analyze project
+        run: flutter analyze
 
-flutter:
-  uses-material-design: true
-  assets:
-    - assets/images/
-    - assets/fonts/MaterialIcons-Regular.otf
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: afd-boss-organization-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
