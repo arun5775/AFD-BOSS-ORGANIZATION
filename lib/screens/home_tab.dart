@@ -61,7 +61,7 @@ class _StatusChip extends StatelessWidget {
     decoration: BoxDecoration(
       color: const Color(0xFF0A0A0F),
       borderRadius: BorderRadius.circular(20),
-      border: BorderSide(color: const Color(0xFF6C63FF)),
+      border: Border.all(color: const Color(0xFF6C63FF)),
     ),
     child: Text(
       status,

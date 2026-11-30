@@ -1,5 +1,7 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import '../services/bot_service.dart';
 
 enum PredictionStatus {
   idle,
@@ -373,8 +375,8 @@ class _QuantumOrbitState extends State<_QuantumOrbit>
             final angle = _controller.value * 2 * 3.14159 + i * (3.14159 / 4);
             final radius = 30.0;
             return Positioned(
-              left: 40 + radius * angle.cos() - 6,
-              top: 40 + radius * angle.sin() - 6,
+              left: 40 + radius * math.cos(angle) - 6,
+              top: 40 + radius * math.sin(angle) - 6,
               child: Container(
                 width: 12,
                 height: 12,

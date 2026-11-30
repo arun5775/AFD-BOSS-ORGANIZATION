@@ -5,8 +5,9 @@ class ApiClient {
   final http.Client _client;
   final String _baseUrl;
 
-  ApiClient({this.baseUrl = 'https://AFD.AFD.online'})
-      : _client = http.Client();
+  ApiClient({String baseUrl = 'https://AFD.AFD.online'})
+      : _baseUrl = baseUrl,
+        _client = http.Client();
 
   Future<Map<String, dynamic>> get(String path) async {
     final response = await _client.get(Uri.parse('$_baseUrl$path'));

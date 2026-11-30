@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import '../services/bot_service.dart';
 
 class WebViewScreen extends StatefulWidget {
   const WebViewScreen({super.key, this.initialUrl});
