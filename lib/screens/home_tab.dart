@@ -118,7 +118,7 @@ class _HomeTabState extends State<HomeTab> {
     };
   }
 
-  Future<void> _openGame({bool triggerAutoBet = false}) async {
+  Future _openGame({bool triggerAutoBet = false}) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -155,7 +155,7 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  Future<void> _toggleBot() async {
+  Future _toggleBot() async {
     if (_botRunning) {
       _ticker?.cancel();
       setState(() {
