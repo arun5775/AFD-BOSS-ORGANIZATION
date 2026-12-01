@@ -107,10 +107,10 @@ class _WebViewScreenState extends State<WebViewScreen> {
     try {
       final raw = await _controller.runJavaScriptReturningResult('''
         (() => {
-          const text = document.body ? (document.body.innerText || '') : '';
+          const text = document.body ? (document.body.innerText || "") : "";
           const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 
-          let period = '';
+          let period = "";
           for (let i = 0; i < lines.length; i++) {
             const m = lines[i].match(/\b(202\d{6,14}|\d{9,16})\b/);
             if (m && !/^[0-9]{1,2}:[0-9]{2}$/.test(lines[i])) {
@@ -241,9 +241,9 @@ class _WebViewScreenState extends State<WebViewScreen> {
     try {
       final raw = await _controller.runJavaScriptReturningResult('''
         (() => {
-          const text = document.body ? document.body.innerText : '';
+          const text = document.body ? document.body.innerText : "";
           const match = text.match(/(?:₹|INR|Balance|Wallet)[^0-9\n]*([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)/i);
-          return match ? match[1].replace(/,/g, '') : '';
+          return match ? match[1].replace(/,/g, "") : "";
         })();
       ''');
       final cleaned = raw.toString().replaceAll('"', '').trim();
@@ -264,37 +264,37 @@ class _WebViewScreenState extends State<WebViewScreen> {
             if (!el) return false;
             const r = el.getBoundingClientRect();
             const s = window.getComputedStyle(el);
-            return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden' && !el.disabled;
+            return r.width > 0 && r.height > 0 && s.display !== "none" && s.visibility !== "hidden" && !el.disabled;
           };
 
-          const allEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
+          const allEls = Array.from(document.querySelectorAll("button, div, span, a")).filter(visible);
           const pick = allEls.find(el => {
-            const t = (el.innerText || '').trim().toUpperCase();
+            const t = (el.innerText || "").trim().toUpperCase();
             return t === "$target" || t.startsWith("$target ") || t.includes("SELECT " + "$target");
           });
           if (pick) {
-            pick.scrollIntoView({ behavior: 'instant', block: 'center' });
+            pick.scrollIntoView({ behavior: "instant", block: "center" });
             pick.click();
           }
 
           setTimeout(() => {
-            const modalEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
+            const modalEls = Array.from(document.querySelectorAll("button, div, span, a")).filter(visible);
             const amtBtn = modalEls.find(el => {
-              const t = (el.innerText || '').trim().replace(/^₹\s*/, '');
+              const t = (el.innerText || "").trim().replace(/^₹\s*/, "");
               return t === "$amtRounded";
             });
             if (amtBtn) amtBtn.click();
 
             const submitBtn = modalEls.find(el => {
-              const t = (el.innerText || '').trim().toUpperCase();
-              return t.startsWith('TOTAL AMOUNT') || t.includes('CONFIRM') || t.includes('PLACE BET') || t.includes('SUBMIT') || t === 'BET' || t === 'BET NOW';
+              const t = (el.innerText || "").trim().toUpperCase();
+              return t.startsWith("TOTAL AMOUNT") || t.includes("CONFIRM") || t.includes("PLACE BET") || t.includes("SUBMIT") || t === "BET" || t === "BET NOW";
             });
             if (submitBtn) {
-              submitBtn.scrollIntoView({ behavior: 'instant', block: 'end' });
+              submitBtn.scrollIntoView({ behavior: "instant", block: "end" });
               submitBtn.click();
             }
           }, 450);
-          return 'OK';
+          return "OK";
         })();
       ''');
     } catch (_) {}
