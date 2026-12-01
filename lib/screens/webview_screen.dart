@@ -257,46 +257,47 @@ class _WebViewScreenState extends State<WebViewScreen> {
   Future<void> _clickBetOnPage({required String prediction, required double amount}) async {
     final target = prediction.toUpperCase();
     final amtRounded = amount.round();
-    try {
-      await _controller.runJavaScriptReturningResult(f'''
-        (() => {
-          const visible = (el) => {
-            if (!el) return false;
-            const r = el.getBoundingClientRect();
-            const s = window.getComputedStyle(el);
-            return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden' && !el.disabled;
-          };
+    final js = r'''
+      (() => {
+        const visible = (el) => {
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          const s = window.getComputedStyle(el);
+          return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden' && !el.disabled;
+        };
 
-          const allEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
-          const pick = allEls.find(el => {
-            const t = (el.innerText || '').trim().toUpperCase();
-            return t === "{target}" || t.startsWith("{target} ") || t.includes("SELECT " + "{target}");
+        const allEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
+        const pick = allEls.find(el => {
+          const t = (el.innerText || '').trim().toUpperCase();
+          return t === "__TARGET__" || t.startsWith("__TARGET__ ") || t.includes("SELECT " + "__TARGET__");
+        });
+        if (pick) {
+          pick.scrollIntoView({ behavior: 'instant', block: 'center' });
+          pick.click();
+        }
+
+        setTimeout(() => {
+          const modalEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
+          const amtBtn = modalEls.find(el => {
+            const t = (el.innerText || '').trim().replace(/^₹\s*/, '');
+            return t === "__AMT__";
           });
-          if (pick) {
-            pick.scrollIntoView({ behavior: 'instant', block: 'center' });
-            pick.click();
+          if (amtBtn) amtBtn.click();
+
+          const submitBtn = modalEls.find(el => {
+            const t = (el.innerText || '').trim().toUpperCase();
+            return t.startsWith('TOTAL AMOUNT') || t.includes('CONFIRM') || t.includes('PLACE BET') || t.includes('SUBMIT') || t === 'BET' || t === 'BET NOW';
+          });
+          if (submitBtn) {
+            submitBtn.scrollIntoView({ behavior: 'instant', block: 'end' });
+            submitBtn.click();
           }
-
-          setTimeout(() => {
-            const modalEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
-            const amtBtn = modalEls.find(el => {
-              const t = (el.innerText || '').trim().replace(/^₹\s*/, '');
-              return t === "{amtRounded}";
-            });
-            if (amtBtn) amtBtn.click();
-
-            const submitBtn = modalEls.find(el => {
-              const t = (el.innerText || '').trim().toUpperCase();
-              return t.startsWith('TOTAL AMOUNT') || t.includes('CONFIRM') || t.includes('PLACE BET') || t.includes('SUBMIT') || t === 'BET' || t === 'BET NOW';
-            });
-            if (submitBtn) {
-              submitBtn.scrollIntoView({ behavior: 'instant', block: 'end' });
-              submitBtn.click();
-            }
-          }, 450);
-          return 'OK';
-        })();
-      ''');
+        }, 450);
+        return 'OK';
+      })();
+    '''.replaceAll('__TARGET__', target).replaceAll('__AMT__', '$amtRounded');
+    try {
+      await _controller.runJavaScriptReturningResult(js);
     } catch (_) {}
   }
 
