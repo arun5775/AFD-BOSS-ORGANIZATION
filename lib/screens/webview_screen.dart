@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -107,11 +108,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
       final raw = await _controller.runJavaScriptReturningResult('''
         (() => {
           const text = document.body ? (document.body.innerText || '') : '';
-          const lines = text.split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
+          const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 
           let period = '';
           for (let i = 0; i < lines.length; i++) {
-            const m = lines[i].match(/\\b(202\\d{6,14}|\\d{9,16})\\b/);
+            const m = lines[i].match(/\b(202\d{6,14}|\d{9,16})\b/);
             if (m && !/^[0-9]{1,2}:[0-9]{2}$/.test(lines[i])) {
               period = m[1];
               break;
@@ -119,11 +120,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
           }
 
           let secLeft = null;
-          const clockMatch = text.match(/\\b0?0\\s*:\\s*([0-5]\\d)\\b/);
+          const clockMatch = text.match(/\b0?0\s*:\s*([0-5]\d)\b/);
           if (clockMatch) {
             secLeft = parseInt(clockMatch[1], 10);
           } else {
-            const digits = lines.filter(l => /^0?[0-5]?\\d$/.test(l)).map(Number);
+            const digits = lines.filter(l => /^0?[0-5]?\d$/.test(l)).map(Number);
             if (digits.length >= 2) {
               secLeft = digits[digits.length - 1];
             }
@@ -136,18 +137,20 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
       var str = raw.toString().trim();
       if (str.startsWith('"') && str.endsWith('"')) {
-        str = str.substring(1, str.length - 1).replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
+        str = jsonDecode(str).toString();
       }
       if (str.isEmpty) return {};
-      // Lightweight parse without dart:convert overhead
-      final periodMatch = RegExp(r'"period"\s*:\s*"([^"]*)"').firstMatch(str);
-      final secMatch = RegExp(r'"secLeft"\s*:\s*(\d+)').firstMatch(str);
-      final lockedMatch = RegExp(r'"locked"\s*:\s*(true|false)').firstMatch(str);
-      return {
-        'period': periodMatch?.group(1) ?? '',
-        'secLeft': secMatch != null ? int.tryParse(secMatch.group(1)!) : null,
-        'locked': lockedMatch?.group(1) == 'true',
-      };
+      final decoded = jsonDecode(str);
+      if (decoded is Map) {
+        return {
+          'period': (decoded['period'] ?? '').toString(),
+          'secLeft': decoded['secLeft'] is int
+              ? decoded['secLeft']
+              : int.tryParse((decoded['secLeft'] ?? '').toString()),
+          'locked': decoded['locked'] == true,
+        };
+      }
+      return {};
     } catch (_) {
       return {};
     }
@@ -179,7 +182,9 @@ class _WebViewScreenState extends State<WebViewScreen> {
     }
 
     if (newPeriodDetected || newCycleFromTimer) {
-      final roundKey = period.isNotEmpty ? period : 'cycle_${DateTime.now().millisecondsSinceEpoch ~/ 25000}';
+      final roundKey = period.isNotEmpty
+          ? period
+          : 'cycle_${DateTime.now().millisecondsSinceEpoch ~/ 25000}';
       if (roundKey == _lastBetPeriod) return;
       _lastBetPeriod = roundKey;
       await _triggerRoundBet(roundLabel: period.isNotEmpty ? period : '${secLeft ?? _roundDuration}s');
@@ -237,7 +242,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
       final raw = await _controller.runJavaScriptReturningResult('''
         (() => {
           const text = document.body ? document.body.innerText : '';
-          const match = text.match(/(?:₹|INR|Balance|Wallet)[^0-9\\n]*([0-9]+(?:,[0-9]{2,3})*(?:\\.[0-9]{1,2})?)/i);
+          const match = text.match(/(?:₹|INR|Balance|Wallet)[^0-9\n]*([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)/i);
           return match ? match[1].replace(/,/g, '') : '';
         })();
       ''');
@@ -275,7 +280,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
           setTimeout(() => {
             const modalEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
             const amtBtn = modalEls.find(el => {
-              const t = (el.innerText || '').trim().replace(/^₹\\s*/, '');
+              const t = (el.innerText || '').trim().replace(/^₹\s*/, '');
               return t === "$amtRounded";
             });
             if (amtBtn) amtBtn.click();
