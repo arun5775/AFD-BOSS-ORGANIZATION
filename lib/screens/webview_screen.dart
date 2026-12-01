@@ -10,11 +10,15 @@ class WebViewScreen extends StatefulWidget {
     this.initialUrl,
     this.onBalanceDetected,
     this.autoTriggerPayload,
+    this.onRoundBetTriggered,
+    this.onAutoBetStopped,
   });
 
   final String? initialUrl;
   final ValueChanged<double>? onBalanceDetected;
   final Map<String, dynamic>? autoTriggerPayload;
+  final Future?> Function()? onRoundBetTriggered;
+  final VoidCallback? onAutoBetStopped;
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
@@ -25,12 +29,22 @@ class _WebViewScreenState extends State<WebViewScreen> {
   static const String defaultGameUrl = 'https://9k545.com/login';
   static const String _lastUrlKey = 'afd_last_game_url';
 
-  Timer? _autoLoop;
+  Timer? _roundTimer;
   bool _loopRunning = false;
+  int _roundLeft = 30;
+  int _roundDuration = 30;
+  String _currentPick = 'GREEN';
+  double _currentAmount = 100;
+  bool _placingNow = false;
 
   @override
   void initState() {
     super.initState();
+    _roundDuration = ((widget.autoTriggerPayload?['duration'] ?? '30 sec').toString().contains('1 Min')) ? 60 : 30;
+    _roundLeft = _roundDuration;
+    _currentPick = (widget.autoTriggerPayload?['prediction'] ?? 'GREEN').toString().toUpperCase();
+    _currentAmount = double.tryParse((widget.autoTriggerPayload?['bet_amount'] ?? 100).toString()) ?? 100;
+
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setUserAgent('Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36')
@@ -44,7 +58,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
             }
             await _syncBalanceFromPage();
             if (widget.autoTriggerPayload != null && !_loopRunning) {
-              _startAutoLoop();
+              _startRoundLoop();
             }
           },
         ),
@@ -55,24 +69,66 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
   @override
   void dispose() {
-    _autoLoop?.cancel();
+    _roundTimer?.cancel();
     super.dispose();
   }
 
-  void _startAutoLoop() {
-    _autoLoop?.cancel();
-    setState(() => _loopRunning = true);
-    _runSingleBetStep();
-    _autoLoop = Timer.periodic(const Duration(seconds: 6), (_) async {
+  void _startRoundLoop() {
+    _roundTimer?.cancel();
+    setState(() {
+      _loopRunning = true;
+      _roundLeft = _roundDuration;
+    });
+
+    _triggerRoundBet();
+
+    _roundTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (!mounted || !_loopRunning) return;
-      await _runSingleBetStep();
+      if (_roundLeft > 1) {
+        setState(() => _roundLeft--);
+      } else {
+        setState(() => _roundLeft = _roundDuration);
+        await _triggerRoundBet();
+      }
     });
   }
 
-  void _stopAutoLoop() {
-    _autoLoop?.cancel();
+  void _stopRoundLoop() {
+    _roundTimer?.cancel();
     if (mounted) {
       setState(() => _loopRunning = false);
+    }
+    widget.onAutoBetStopped?.call();
+  }
+
+  Future<void> _triggerRoundBet() async {
+    if (_placingNow) return;
+    _placingNow = true;
+    try {
+      await _syncBalanceFromPage();
+      Map<String, dynamic>? nextPlan;
+      if (widget.onRoundBetTriggered != null) {
+        nextPlan = await widget.onRoundBetTriggered!.call();
+      }
+      if (nextPlan != null) {
+        if (nextPlan['stop'] == true) {
+          _stopRoundLoop();
+          return;
+        }
+        _currentPick = (nextPlan['prediction'] ?? _currentPick).toString().toUpperCase();
+        _currentAmount = double.tryParse((nextPlan['bet_amount'] ?? _currentAmount).toString()) ?? _currentAmount;
+      }
+
+      await _clickBetOnPage(prediction: _currentPick, amount: _currentAmount);
+      try {
+        await BotService().placeBet({
+          'prediction': _currentPick,
+          'bet_amount': _currentAmount,
+          'round_seconds': _roundDuration,
+        });
+      } catch (_) {}
+    } finally {
+      _placingNow = false;
     }
   }
 
@@ -102,13 +158,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
     } catch (_) {}
   }
 
-  Future<bool> _runSingleBetStep() async {
-    await _syncBalanceFromPage();
-    final strategy = (widget.autoTriggerPayload?['strategy'] ?? 'COLOR').toString().toUpperCase();
-    final amount = (widget.autoTriggerPayload?['bet_amount'] ?? '100').toString();
-
+  Future<void> _clickBetOnPage({required String prediction, required double amount}) async {
+    final target = prediction.toUpperCase();
+    final amtRounded = amount.round();
     try {
-      final raw = await _controller.runJavaScriptReturningResult('''
+      await _controller.runJavaScriptReturningResult('''
         (() => {
           const visible = (el) => {
             if (!el) return false;
@@ -118,56 +172,33 @@ class _WebViewScreenState extends State<WebViewScreen> {
           };
 
           const allEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
-          const targetWord = "$strategy".includes("BIG") ? "BIG" : ("$strategy".includes("SMALL") ? "SMALL" : "GREEN");
-
-          const hasModal = allEls.some(el => {
-            const t = (el.innerText || '').toUpperCase();
-            return t.includes('SELECT BIG') || t.includes('SELECT SMALL') || t.includes('SELECT GREEN') || t.includes('SELECT RED');
+          const pick = allEls.find(el => {
+            const t = (el.innerText || '').trim().toUpperCase();
+            return t === "$target" || t.includes("SELECT " + "$target");
           });
-
-          if (!hasModal) {
-            const pick = allEls.find(el => {
-              const t = (el.innerText || '').trim().toUpperCase();
-              return t === targetWord || t.includes('SELECT ' + targetWord);
-            });
-            if (pick) {
-              pick.scrollIntoView({ behavior: 'instant', block: 'center' });
-              pick.click();
-            }
-          }
-
-          const amtNum = Number("$amount");
-          if (!isNaN(amtNum) && amtNum > 0) {
-            const amtBtn = allEls.find(el => (el.innerText || '').trim() === String(Math.round(amtNum)));
-            if (amtBtn) amtBtn.click();
+          if (pick) {
+            pick.scrollIntoView({ behavior: 'instant', block: 'center' });
+            pick.click();
           }
 
           setTimeout(() => {
-            const btns = Array.from(document.querySelectorAll('button, div, span, a')).filter(el => {
-              const r = el.getBoundingClientRect();
-              const s = window.getComputedStyle(el);
-              return r.width > 40 && r.height >= 28 && s.display !== 'none' && s.visibility !== 'hidden';
-            });
+            const modalEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
+            const amtBtn = modalEls.find(el => (el.innerText || '').trim() === "$amtRounded");
+            if (amtBtn) amtBtn.click();
 
-            const submitBtn = btns.find(el => {
+            const submitBtn = modalEls.find(el => {
               const t = (el.innerText || '').trim().toUpperCase();
               return t.startsWith('TOTAL AMOUNT') || t.includes('CONFIRM') || t.includes('PLACE BET') || t.includes('SUBMIT') || t === 'BET' || t === 'BET NOW';
             });
-
             if (submitBtn) {
               submitBtn.scrollIntoView({ behavior: 'instant', block: 'end' });
               submitBtn.click();
             }
-          }, 450);
-
-          return hasModal ? 'MODAL_SUBMIT_' + targetWord : 'OPENED_' + targetWord;
+          }, 400);
+          return 'OK';
         })();
       ''');
-      final res = raw.toString().replaceAll('"', '');
-      return res.startsWith('MODAL_SUBMIT_') || res.startsWith('OPENED_');
-    } catch (_) {
-      return false;
-    }
+    } catch (_) {}
   }
 
   @override
@@ -176,7 +207,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
       backgroundColor: const Color(0xFF050A12),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A1320),
-        title: const Text('AFD BOSS GAME'),
+        title: Text(_loopRunning ? 'BOSS BOT • ${_currentPick} ₹${_currentAmount.toStringAsFixed(0)} (${_roundLeft}s)' : 'AFD BOSS GAME'),
         actions: [
           IconButton(
             icon: const Icon(Icons.account_balance_wallet),
@@ -201,18 +232,15 @@ class _WebViewScreenState extends State<WebViewScreen> {
                     backgroundColor: _loopRunning ? const Color(0xFFEF4444) : const Color(0xFFA3E635),
                     foregroundColor: _loopRunning ? Colors.white : const Color(0xFF061018),
                   ),
-                  onPressed: () async {
+                  onPressed: () {
                     if (_loopRunning) {
-                      _stopAutoLoop();
-                      return;
+                      _stopRoundLoop();
+                    } else {
+                      _startRoundLoop();
                     }
-                    _startAutoLoop();
-                    try {
-                      await BotService().placeBet({'action': 'auto_bet_start'});
-                    } catch (_) {}
                   },
                   child: Text(
-                    _loopRunning ? 'STOP AUTO BET' : 'AUTO BET',
+                    _loopRunning ? 'STOP AUTO BET (${_roundLeft}s)' : 'AUTO BET',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),

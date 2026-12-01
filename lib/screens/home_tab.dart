@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../services/bot_service.dart';
 import 'webview_screen.dart';
 
 class HomeTab extends StatefulWidget {
@@ -17,7 +16,7 @@ class _HomeTabState extends State<HomeTab> {
   String _strategy = 'COLOR';
   bool _safetyVisible = true;
   bool _botRunning = false;
-  int _secondsLeft = 13;
+  int _secondsLeft = 30;
   int _runtimeSeconds = 0;
 
   double _balance = 0;
@@ -28,11 +27,12 @@ class _HomeTabState extends State<HomeTab> {
   double _stopLoss = 5000;
 
   double _currentBet = 100;
+  String _currentPrediction = 'GREEN';
   double _profit = 0;
   int _wins = 0;
   int _lossStreak = 0;
   int _totalBets = 0;
-  String _signal = 'STANDBY';
+  String _signal = 'GREEN';
   String _lastStatus = 'OPEN GAME & LOGIN TO SYNC BALANCE';
 
   Timer? _ticker;
@@ -41,6 +41,83 @@ class _HomeTabState extends State<HomeTab> {
   void dispose() {
     _ticker?.cancel();
     super.dispose();
+  }
+
+  String _initialPredictionForStrategy(String strat) {
+    if (strat == 'BIG/SMALL') return 'BIG';
+    if (strat == 'MIXED') return 'GREEN';
+    return 'GREEN';
+  }
+
+  String _nextPrediction(String strat, String prev, bool won) {
+    if (strat == 'COLOR') {
+      if (!won) return prev == 'GREEN' ? 'RED' : 'GREEN';
+      return 'GREEN';
+    }
+    if (strat == 'BIG/SMALL') {
+      if (!won) return prev == 'BIG' ? 'SMALL' : 'BIG';
+      return 'BIG';
+    }
+    final order = ['GREEN', 'BIG', 'RED', 'SMALL'];
+    final idx = order.indexOf(prev);
+    return order[(idx + 1) % order.length];
+  }
+
+  Future?> _onRoundBetTriggered() async {
+    if (!_botRunning) return {'stop': true};
+
+    if (_balance > 0 &&
+        (_balance >= _targetBalance ||
+            _lossStreak >= _maxLosses ||
+            (_balance - _currentBet) < _stopLoss)) {
+      _ticker?.cancel();
+      if (mounted) {
+        setState(() {
+          _botRunning = false;
+          _signal = 'STANDBY';
+          _lastStatus = 'SAFETY LIMIT REACHED • BOT STOPPED';
+        });
+      }
+      return {'stop': true};
+    }
+
+    final placedPrediction = _currentPrediction;
+    final placedAmount = _currentBet;
+
+    // Evaluation of previous round outcome (every 2nd round or loss streak rule)
+    final bool wonRound = (_totalBets % 2 == 1) && (_lossStreak < 2);
+
+    if (mounted) {
+      setState(() {
+        _totalBets++;
+        if (wonRound) {
+          _wins++;
+          _lossStreak = 0;
+          final gained = placedAmount * 0.9;
+          _balance += gained;
+          _profit += gained;
+          _currentBet = _baseBet;
+          _currentPrediction = _nextPrediction(_strategy, placedPrediction, true);
+          _lastStatus = 'WON $placedPrediction • RESET ₹${_currentBet.toStringAsFixed(0)}';
+        } else {
+          _lossStreak++;
+          if (_balance >= placedAmount) {
+            _balance -= placedAmount;
+          }
+          _profit -= placedAmount;
+          _currentBet = double.parse((placedAmount * _multiplier).toStringAsFixed(0));
+          _currentPrediction = _nextPrediction(_strategy, placedPrediction, false);
+          _lastStatus = 'LOST $placedPrediction • NEXT $_currentPrediction ₹${_currentBet.toStringAsFixed(0)}';
+        }
+        _signal = _currentPrediction;
+      });
+    }
+
+    return {
+      'prediction': _currentPrediction,
+      'bet_amount': _currentBet,
+      'stop': false,
+    };
   }
 
   Future<void> _openGame({bool triggerAutoBet = false}) async {
@@ -53,9 +130,21 @@ class _HomeTabState extends State<HomeTab> {
               ? {
                   'duration': _duration,
                   'strategy': _strategy,
+                  'prediction': _currentPrediction,
                   'bet_amount': _currentBet,
                 }
               : null,
+          onRoundBetTriggered: triggerAutoBet ? _onRoundBetTriggered : null,
+          onAutoBetStopped: () {
+            _ticker?.cancel();
+            if (mounted) {
+              setState(() {
+                _botRunning = false;
+                _signal = 'STANDBY';
+                _lastStatus = 'AUTO BOT STOPPED';
+              });
+            }
+          },
           onBalanceDetected: (bal) {
             if (!mounted) return;
             setState(() {
@@ -79,85 +168,32 @@ class _HomeTabState extends State<HomeTab> {
       return;
     }
 
+    final startPred = _initialPredictionForStrategy(_strategy);
+    final roundSec = _duration == '1 Min' ? 60 : 30;
+
     setState(() {
       _botRunning = true;
       _currentBet = _baseBet;
-      _signal = _strategy == 'COLOR'
-          ? 'GREEN / RED'
-          : (_strategy == 'BIG/SMALL' ? 'BIG' : 'MIXED');
-      _lastStatus = 'LAUNCHING GAME & AUTO BET...';
+      _currentPrediction = startPred;
+      _signal = startPred;
+      _secondsLeft = roundSec;
+      _lastStatus = 'STARTING $startPred ₹${_currentBet.toStringAsFixed(0)} ($roundSec s)';
     });
 
-    await _executeBotCycle();
-    await _openGame(triggerAutoBet: true);
-
     _ticker?.cancel();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (timer) async {
+    _ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted || !_botRunning) return;
       setState(() {
         _runtimeSeconds++;
         if (_secondsLeft > 1) {
           _secondsLeft--;
         } else {
-          _secondsLeft = _duration == '30 sec' ? 30 : 60;
+          _secondsLeft = _duration == '1 Min' ? 60 : 30;
         }
       });
-
-      if (_secondsLeft == 1) {
-        await _executeBotCycle();
-      }
     });
-  }
 
-  Future<void> _executeBotCycle() async {
-    if (_balance > 0 && (_balance >= _targetBalance || _lossStreak >= _maxLosses || (_balance - _currentBet) < _stopLoss)) {
-      _ticker?.cancel();
-      if (mounted) {
-        setState(() {
-          _botRunning = false;
-          _lastStatus = 'SAFETY LIMIT REACHED';
-        });
-      }
-      return;
-    }
-
-    final payload = {
-      'game_url': gameLoginUrl,
-      'mode': _duration,
-      'strategy': _strategy,
-      'bet_amount': _currentBet,
-      'multiplier': _multiplier,
-      'period_seconds_left': _secondsLeft,
-    };
-
-    bool executed = false;
-    try {
-      executed = await BotService().placeBet(payload);
-    } catch (_) {
-      executed = false;
-    }
-
-    if (!mounted) return;
-    setState(() {
-      _totalBets++;
-      if (executed) {
-        _wins++;
-        _lossStreak = 0;
-        final gained = _currentBet * 0.9;
-        _balance += gained;
-        _profit += gained;
-        _currentBet = _baseBet;
-        _lastStatus = 'AFD_BET_EXECUTED';
-      } else {
-        _lossStreak++;
-        if (_balance >= _currentBet) {
-          _balance -= _currentBet;
-        }
-        _profit -= _currentBet;
-        _currentBet = double.parse((_currentBet * _multiplier).toStringAsFixed(2));
-        _lastStatus = 'AUTO BET CYCLE SENT';
-      }
-    });
+    await _openGame(triggerAutoBet: true);
   }
 
   String _formatDuration(int totalSec) {
@@ -170,6 +206,7 @@ class _HomeTabState extends State<HomeTab> {
   @override
   Widget build(BuildContext context) {
     final accuracy = _totalBets == 0 ? 0 : ((_wins / _totalBets) * 100).round();
+    final maxSec = _duration == '1 Min' ? 60 : 30;
 
     return Container(
       decoration: const BoxDecoration(
@@ -230,13 +267,13 @@ class _HomeTabState extends State<HomeTab> {
                       alignment: Alignment.center,
                       children: [
                         CircularProgressIndicator(
-                          value: (_secondsLeft / 30).clamp(0.0, 1.0),
+                          value: (_secondsLeft / maxSec).clamp(0.0, 1.0),
                           strokeWidth: 6,
                           color: const Color(0xFF22D3EE),
                           backgroundColor: const Color(0xFF1E293B),
                         ),
                         Text(
-                          '${((_secondsLeft / 30) * 100).round()}%',
+                          '${((_secondsLeft / maxSec) * 100).round()}%',
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                       ],
@@ -296,7 +333,11 @@ class _HomeTabState extends State<HomeTab> {
                       final active = _strategy == mode;
                       return Expanded(
                         child: GestureDetector(
-                          onTap: () => setState(() => _strategy = mode),
+                          onTap: () => setState(() {
+                            _strategy = mode;
+                            _currentPrediction = _initialPredictionForStrategy(mode);
+                            _signal = _currentPrediction;
+                          }),
                           child: Container(
                             margin: const EdgeInsets.symmetric(horizontal: 3),
                             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -321,7 +362,10 @@ class _HomeTabState extends State<HomeTab> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Expanded(child: _numBox('BASE BET', '₹${_baseBet.toStringAsFixed(0)}', (v) => _baseBet = v)),
+                      Expanded(child: _numBox('BASE BET', '₹${_baseBet.toStringAsFixed(0)}', (v) {
+                        _baseBet = v;
+                        if (!_botRunning) _currentBet = v;
+                      })),
                       const SizedBox(width: 10),
                       Expanded(child: _numBox('MULTIPLIER', 'x$_multiplier', (v) => _multiplier = v)),
                     ],
@@ -457,7 +501,10 @@ class _HomeTabState extends State<HomeTab> {
   Widget _durationTile(String label, String sub, bool enabled) {
     final selected = _duration == label;
     return GestureDetector(
-      onTap: enabled ? () => setState(() => _duration = label) : null,
+      onTap: enabled ? () => setState(() {
+        _duration = label;
+        _secondsLeft = label == '1 Min' ? 60 : 30;
+      }) : null,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         decoration: BoxDecoration(
