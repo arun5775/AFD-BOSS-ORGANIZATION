@@ -105,7 +105,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
   Future<Map<String, dynamic>> _readGameStateFromPage() async {
     try {
-      final raw = await _controller.runJavaScriptReturningResult('''
+      final raw = await _controller.runJavaScriptReturningResult(r'''
         (() => {
           const text = document.body ? (document.body.innerText || '') : '';
           const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -239,7 +239,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
   Future<void> _syncBalanceFromPage() async {
     try {
-      final raw = await _controller.runJavaScriptReturningResult('''
+      final raw = await _controller.runJavaScriptReturningResult(r'''
         (() => {
           const text = document.body ? document.body.innerText : '';
           const match = text.match(/(?:₹|INR|Balance|Wallet)[^0-9\n]*([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)/i);
@@ -258,7 +258,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
     final target = prediction.toUpperCase();
     final amtRounded = amount.round();
     try {
-      await _controller.runJavaScriptReturningResult('''
+      await _controller.runJavaScriptReturningResult(f'''
         (() => {
           const visible = (el) => {
             if (!el) return false;
@@ -270,7 +270,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
           const allEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
           const pick = allEls.find(el => {
             const t = (el.innerText || '').trim().toUpperCase();
-            return t === "$target" || t.startsWith("$target ") || t.includes("SELECT " + "$target");
+            return t === "{target}" || t.startsWith("{target} ") || t.includes("SELECT " + "{target}");
           });
           if (pick) {
             pick.scrollIntoView({ behavior: 'instant', block: 'center' });
@@ -281,7 +281,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
             const modalEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
             const amtBtn = modalEls.find(el => {
               const t = (el.innerText || '').trim().replace(/^₹\s*/, '');
-              return t === "$amtRounded";
+              return t === "{amtRounded}";
             });
             if (amtBtn) amtBtn.click();
 
