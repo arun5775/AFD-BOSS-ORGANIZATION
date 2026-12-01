@@ -39,10 +39,15 @@ class _WebViewScreenState extends State<WebViewScreen> {
   @override
   void initState() {
     super.initState();
-    _roundDuration = ((widget.autoTriggerPayload?['duration'] ?? '30 sec').toString().contains('1 Min')) ? 60 : 30;
+    _roundDuration =
+        ((widget.autoTriggerPayload?['duration'] ?? '30 sec').toString().contains('1 Min'))
+            ? 60
+            : 30;
     _roundLeft = _roundDuration;
-    _currentPick = (widget.autoTriggerPayload?['prediction'] ?? 'GREEN').toString().toUpperCase();
-    _currentAmount = double.tryParse((widget.autoTriggerPayload?['bet_amount'] ?? 100).toString()) ?? 100;
+    _currentPick =
+        (widget.autoTriggerPayload?['prediction'] ?? 'GREEN').toString().toUpperCase();
+    _currentAmount =
+        double.tryParse((widget.autoTriggerPayload?['bet_amount'] ?? 100).toString()) ?? 100;
 
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -115,17 +120,12 @@ class _WebViewScreenState extends State<WebViewScreen> {
           return;
         }
         _currentPick = (nextPlan['prediction'] ?? _currentPick).toString().toUpperCase();
-        _currentAmount = double.tryParse((nextPlan['bet_amount'] ?? _currentAmount).toString()) ?? _currentAmount;
+        _currentAmount =
+            double.tryParse((nextPlan['bet_amount'] ?? _currentAmount).toString()) ??
+                _currentAmount;
       }
 
       await _clickBetOnPage(prediction: _currentPick, amount: _currentAmount);
-      try {
-        await BotService().placeBet({
-          'prediction': _currentPick,
-          'bet_amount': _currentAmount,
-          'round_seconds': _roundDuration,
-        });
-      } catch (_) {}
     } finally {
       _placingNow = false;
     }
@@ -206,7 +206,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
       backgroundColor: const Color(0xFF050A12),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A1320),
-        title: Text(_loopRunning ? 'BOSS BOT • ${_currentPick} ₹${_currentAmount.toStringAsFixed(0)} (${_roundLeft}s)' : 'AFD BOSS GAME'),
+        title: Text(
+          _loopRunning
+              ? 'BOSS BOT • $_currentPick ₹${_currentAmount.toStringAsFixed(0)} (${_roundLeft}s)'
+              : 'AFD BOSS GAME',
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.account_balance_wallet),
@@ -228,7 +232,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
               Expanded(
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _loopRunning ? const Color(0xFFEF4444) : const Color(0xFFA3E635),
+                    backgroundColor:
+                        _loopRunning ? const Color(0xFFEF4444) : const Color(0xFFA3E635),
                     foregroundColor: _loopRunning ? Colors.white : const Color(0xFF061018),
                   ),
                   onPressed: () {

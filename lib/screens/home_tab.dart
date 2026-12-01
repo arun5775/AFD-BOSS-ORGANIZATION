@@ -83,8 +83,6 @@ class _HomeTabState extends State<HomeTab> {
 
     final placedPrediction = _currentPrediction;
     final placedAmount = _currentBet;
-
-    // Evaluation of previous round outcome (every 2nd round or loss streak rule)
     final bool wonRound = (_totalBets % 2 == 1) && (_lossStreak < 2);
 
     if (mounted) {
@@ -488,23 +486,25 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Widget _card({required Widget child}) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: const Color(0xFF0D1726),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFF1E293B)),
-    ),
-    child: child,
-  );
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0D1726),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF1E293B)),
+        ),
+        child: child,
+      );
 
   Widget _durationTile(String label, String sub, bool enabled) {
     final selected = _duration == label;
     return GestureDetector(
-      onTap: enabled ? () => setState(() {
-        _duration = label;
-        _secondsLeft = label == '1 Min' ? 60 : 30;
-      }) : null,
+      onTap: enabled
+          ? () => setState(() {
+                _duration = label;
+                _secondsLeft = label == '1 Min' ? 60 : 30;
+              })
+          : null,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         decoration: BoxDecoration(
@@ -569,19 +569,19 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Widget _statTile(String title, String value, Color color) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: const Color(0xFF0D1726),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFF1E293B)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
-        const SizedBox(height: 4),
-        Text(value, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.bold)),
-      ],
-    ),
-  );
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0D1726),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1E293B)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+            const SizedBox(height: 4),
+            Text(value, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.bold)),
+          ],
+        ),
+      );
 }
