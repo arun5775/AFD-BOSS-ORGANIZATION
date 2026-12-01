@@ -151,7 +151,7 @@ class _PredictionPanelState extends State<PredictionPanel> {
   Widget _buildCalibratingUI() => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      children: [
+      children: const [
         const CircularProgressIndicator(
           valueColor: AlwaysStoppedAnimation(Color(0xFF6C63FF)),
         ),
@@ -191,7 +191,7 @@ class _PredictionPanelState extends State<PredictionPanel> {
   Widget _buildOptimizingUI() => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      children: [
+      children: const [
         const LinearProgressIndicator(
           valueColor: AlwaysStoppedAnimation(Color(0xFF00D4FF)),
         ),
@@ -371,7 +371,7 @@ class _QuantumOrbitState extends State<_QuantumOrbit>
         child: Stack(
           children: List.generate(8, (i) {
             final angle = _controller.value * 2 * 3.14159 + i * (3.14159 / 4);
-            final radius = 30.0;
+            const radius = 30.0;
             return Positioned(
               left: 40 + radius * math.cos(angle) - 6,
               top: 40 + radius * math.sin(angle) - 6,
