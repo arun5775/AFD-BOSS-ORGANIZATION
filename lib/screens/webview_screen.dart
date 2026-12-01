@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+typedef RoundBetCallback = Future> Function();
+
 class WebViewScreen extends StatefulWidget {
   const WebViewScreen({
     super.key,
@@ -16,7 +18,7 @@ class WebViewScreen extends StatefulWidget {
   final String? initialUrl;
   final ValueChanged<double>? onBalanceDetected;
   final Map<String, dynamic>? autoTriggerPayload;
-  final Future?> Function()? onRoundBetTriggered;
+  final RoundBetCallback? onRoundBetTriggered;
   final VoidCallback? onAutoBetStopped;
 
   @override
@@ -39,15 +41,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
   @override
   void initState() {
     super.initState();
-    _roundDuration =
-        ((widget.autoTriggerPayload?['duration'] ?? '30 sec').toString().contains('1 Min'))
-            ? 60
-            : 30;
+    final durText = (widget.autoTriggerPayload?['duration'] ?? '30 sec').toString();
+    _roundDuration = durText.contains('1 Min') ? 60 : 30;
     _roundLeft = _roundDuration;
-    _currentPick =
-        (widget.autoTriggerPayload?['prediction'] ?? 'GREEN').toString().toUpperCase();
-    _currentAmount =
-        double.tryParse((widget.autoTriggerPayload?['bet_amount'] ?? 100).toString()) ?? 100;
+    _currentPick = (widget.autoTriggerPayload?['prediction'] ?? 'GREEN').toString().toUpperCase();
+    _currentAmount = double.tryParse((widget.autoTriggerPayload?['bet_amount'] ?? 100).toString()) ?? 100;
 
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -110,19 +108,18 @@ class _WebViewScreenState extends State<WebViewScreen> {
     _placingNow = true;
     try {
       await _syncBalanceFromPage();
-      Map<String, dynamic>? nextPlan;
       if (widget.onRoundBetTriggered != null) {
-        nextPlan = await widget.onRoundBetTriggered!.call();
-      }
-      if (nextPlan != null) {
+        final nextPlan = await widget.onRoundBetTriggered!.call();
         if (nextPlan['stop'] == true) {
           _stopRoundLoop();
           return;
         }
-        _currentPick = (nextPlan['prediction'] ?? _currentPick).toString().toUpperCase();
-        _currentAmount =
-            double.tryParse((nextPlan['bet_amount'] ?? _currentAmount).toString()) ??
-                _currentAmount;
+        if (nextPlan['prediction'] != null) {
+          _currentPick = nextPlan['prediction'].toString().toUpperCase();
+        }
+        if (nextPlan['bet_amount'] != null) {
+          _currentAmount = double.tryParse(nextPlan['bet_amount'].toString()) ?? _currentAmount;
+        }
       }
 
       await _clickBetOnPage(prediction: _currentPick, amount: _currentAmount);
