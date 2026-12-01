@@ -63,7 +63,7 @@ class _HomeTabState extends State<HomeTab> {
     return order[(idx + 1) % order.length];
   }
 
-  Future> _onRoundBetTriggered() async {
+  Future<Map<String, dynamic>> _onRoundBetTriggered() async {
     if (!_botRunning) return {'stop': true};
 
     if (_balance > 0 &&
@@ -118,7 +118,7 @@ class _HomeTabState extends State<HomeTab> {
     };
   }
 
-  Future _openGame({bool triggerAutoBet = false}) async {
+  Future<void> _openGame({bool triggerAutoBet = false}) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -155,7 +155,7 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  Future _toggleBot() async {
+  Future<void> _toggleBot() async {
     if (_botRunning) {
       _ticker?.cancel();
       setState(() {
