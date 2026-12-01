@@ -18,8 +18,8 @@ class WebViewScreen extends StatefulWidget {
   final String? initialUrl;
   final ValueChanged<double>? onBalanceDetected;
   final Map<String, dynamic>? autoTriggerPayload;
-  final Future> Function()? onRoundBetTriggered;
   final VoidCallback? onAutoBetStopped;
+  final Future Function()? onRoundBetTriggered;
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
