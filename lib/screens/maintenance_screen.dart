@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class MaintenanceScreen extends StatelessWidget {
-  MaintenanceScreen({super.key});
+  const MaintenanceScreen({super.key});
 
   @override
   Widget build(BuildContext context) {

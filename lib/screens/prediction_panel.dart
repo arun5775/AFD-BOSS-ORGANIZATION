@@ -29,7 +29,7 @@ class PredictionResult {
 }
 
 class PredictionPanel extends StatefulWidget {
-  PredictionPanel({
+  const PredictionPanel({
     super.key,
     required this.onPredictionComplete,
   });
