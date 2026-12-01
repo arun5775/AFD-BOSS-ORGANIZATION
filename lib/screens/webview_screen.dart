@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-
-
 class WebViewScreen extends StatefulWidget {
   const WebViewScreen({
     super.key,
@@ -19,7 +17,7 @@ class WebViewScreen extends StatefulWidget {
   final ValueChanged<double>? onBalanceDetected;
   final Map<String, dynamic>? autoTriggerPayload;
   final VoidCallback? onAutoBetStopped;
-  final Future<Map<String, dynamic>> Function()? onRoundBetTriggered;
+  final Future> Function()? onRoundBetTriggered;
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
@@ -30,20 +28,21 @@ class _WebViewScreenState extends State<WebViewScreen> {
   static const String defaultGameUrl = 'https://9k545.com/login';
   static const String _lastUrlKey = 'afd_last_game_url';
 
-  Timer? _roundTimer;
+  Timer? _pollTimer;
   bool _loopRunning = false;
-  int _roundLeft = 30;
   int _roundDuration = 30;
   String _currentPick = 'GREEN';
   double _currentAmount = 100;
   bool _placingNow = false;
+  String _lastBetPeriod = '';
+  int? _lastSeenSec;
+  String _liveStatus = 'WAITING FOR GAME';
 
   @override
   void initState() {
     super.initState();
     final durText = (widget.autoTriggerPayload?['duration'] ?? '30 sec').toString();
     _roundDuration = durText.contains('1 Min') ? 60 : 30;
-    _roundLeft = _roundDuration;
     _currentPick = (widget.autoTriggerPayload?['prediction'] ?? 'GREEN').toString().toUpperCase();
     _currentAmount = double.tryParse((widget.autoTriggerPayload?['bet_amount'] ?? 100).toString()) ?? 100;
 
@@ -71,39 +70,129 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
   @override
   void dispose() {
-    _roundTimer?.cancel();
+    _pollTimer?.cancel();
     super.dispose();
   }
 
   void _startRoundLoop() {
-    _roundTimer?.cancel();
+    _pollTimer?.cancel();
+    _lastBetPeriod = '';
+    _lastSeenSec = null;
     setState(() {
       _loopRunning = true;
-      _roundLeft = _roundDuration;
+      _liveStatus = 'SCANNING $_roundDuration s GAME...';
     });
 
-    _triggerRoundBet();
+    _pollGameAndMaybeBet();
 
-    _roundTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
-      if (!mounted || !_loopRunning) return;
-      if (_roundLeft > 1) {
-        setState(() => _roundLeft--);
-      } else {
-        setState(() => _roundLeft = _roundDuration);
-        await _triggerRoundBet();
-      }
+    _pollTimer = Timer.periodic(const Duration(milliseconds: 1500), (_) async {
+      if (!mounted || !_loopRunning || _placingNow) return;
+      await _pollGameAndMaybeBet();
     });
   }
 
   void _stopRoundLoop() {
-    _roundTimer?.cancel();
+    _pollTimer?.cancel();
     if (mounted) {
-      setState(() => _loopRunning = false);
+      setState(() {
+        _loopRunning = false;
+        _liveStatus = 'STOPPED';
+      });
     }
     widget.onAutoBetStopped?.call();
   }
 
-  Future<void> _triggerRoundBet() async {
+  Future> _readGameStateFromPage() async {
+    try {
+      final raw = await _controller.runJavaScriptReturningResult('''
+        (() => {
+          const text = document.body ? (document.body.innerText || '') : '';
+          const lines = text.split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
+
+          let period = '';
+          for (let i = 0; i < lines.length; i++) {
+            const m = lines[i].match(/\\b(202\\d{6,14}|\\d{9,16})\\b/);
+            if (m && !/^[0-9]{1,2}:[0-9]{2}$/.test(lines[i])) {
+              period = m[1];
+              break;
+            }
+          }
+
+          let secLeft = null;
+          const clockMatch = text.match(/\\b0?0\\s*:\\s*([0-5]\\d)\\b/);
+          if (clockMatch) {
+            secLeft = parseInt(clockMatch[1], 10);
+          } else {
+            const digits = lines.filter(l => /^0?[0-5]?\\d$/.test(l)).map(Number);
+            if (digits.length >= 2) {
+              secLeft = digits[digits.length - 1];
+            }
+          }
+
+          const locked = /00:0[0-5]|locked|closed|settlement|calculating/i.test(text);
+          return JSON.stringify({ period, secLeft, locked });
+        })();
+      ''');
+
+      var str = raw.toString().trim();
+      if (str.startsWith('"') && str.endsWith('"')) {
+        str = str.substring(1, str.length - 1).replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
+      }
+      if (str.isEmpty) return {};
+      // Lightweight parse without dart:convert overhead
+      final periodMatch = RegExp(r'"period"\s*:\s*"([^"]*)"').firstMatch(str);
+      final secMatch = RegExp(r'"secLeft"\s*:\s*(\d+)').firstMatch(str);
+      final lockedMatch = RegExp(r'"locked"\s*:\s*(true|false)').firstMatch(str);
+      return {
+        'period': periodMatch?.group(1) ?? '',
+        'secLeft': secMatch != null ? int.tryParse(secMatch.group(1)!) : null,
+        'locked': lockedMatch?.group(1) == 'true',
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _pollGameAndMaybeBet() async {
+    if (!_loopRunning || _placingNow) return;
+    final state = await _readGameStateFromPage();
+    final period = (state['period'] ?? '').toString();
+    final int? secLeft = state['secLeft'] as int?;
+    final bool locked = state['locked'] == true;
+
+    if (locked || (secLeft != null && secLeft <= 5)) {
+      if (mounted) {
+        setState(() => _liveStatus = secLeft != null ? 'LOCKED (${secLeft}s)' : 'ROUND LOCKED');
+      }
+      if (secLeft != null && secLeft <= 3) {
+        _lastSeenSec = secLeft;
+      }
+      return;
+    }
+
+    final bool newPeriodDetected = period.isNotEmpty && period != _lastBetPeriod;
+    final bool newCycleFromTimer =
+        period.isEmpty && secLeft != null && (_lastSeenSec == null || secLeft > _lastSeenSec!);
+
+    if (secLeft != null) {
+      _lastSeenSec = secLeft;
+    }
+
+    if (newPeriodDetected || newCycleFromTimer) {
+      final roundKey = period.isNotEmpty ? period : 'cycle_${DateTime.now().millisecondsSinceEpoch ~/ 25000}';
+      if (roundKey == _lastBetPeriod) return;
+      _lastBetPeriod = roundKey;
+      await _triggerRoundBet(roundLabel: period.isNotEmpty ? period : '${secLeft ?? _roundDuration}s');
+    } else if (mounted) {
+      setState(() {
+        _liveStatus = period.isNotEmpty
+            ? 'PERIOD $period • ${secLeft ?? _roundDuration}s'
+            : 'WAITING NEXT ROUND (${secLeft ?? _roundDuration}s)';
+      });
+    }
+  }
+
+  Future<void> _triggerRoundBet({String roundLabel = ''}) async {
     if (_placingNow) return;
     _placingNow = true;
     try {
@@ -120,6 +209,12 @@ class _WebViewScreenState extends State<WebViewScreen> {
         if (nextPlan['bet_amount'] != null) {
           _currentAmount = double.tryParse(nextPlan['bet_amount'].toString()) ?? _currentAmount;
         }
+      }
+
+      if (mounted) {
+        setState(() {
+          _liveStatus = 'BET $_currentPick ₹${_currentAmount.toStringAsFixed(0)}${roundLabel.isNotEmpty ? ' • $roundLabel' : ''}';
+        });
       }
 
       await _clickBetOnPage(prediction: _currentPick, amount: _currentAmount);
@@ -164,13 +259,13 @@ class _WebViewScreenState extends State<WebViewScreen> {
             if (!el) return false;
             const r = el.getBoundingClientRect();
             const s = window.getComputedStyle(el);
-            return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden';
+            return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden' && !el.disabled;
           };
 
           const allEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
           const pick = allEls.find(el => {
             const t = (el.innerText || '').trim().toUpperCase();
-            return t === "$target" || t.includes("SELECT " + "$target");
+            return t === "$target" || t.startsWith("$target ") || t.includes("SELECT " + "$target");
           });
           if (pick) {
             pick.scrollIntoView({ behavior: 'instant', block: 'center' });
@@ -179,7 +274,10 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
           setTimeout(() => {
             const modalEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
-            const amtBtn = modalEls.find(el => (el.innerText || '').trim() === "$amtRounded");
+            const amtBtn = modalEls.find(el => {
+              const t = (el.innerText || '').trim().replace(/^₹\\s*/, '');
+              return t === "$amtRounded";
+            });
             if (amtBtn) amtBtn.click();
 
             const submitBtn = modalEls.find(el => {
@@ -190,7 +288,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
               submitBtn.scrollIntoView({ behavior: 'instant', block: 'end' });
               submitBtn.click();
             }
-          }, 400);
+          }, 450);
           return 'OK';
         })();
       ''');
@@ -205,8 +303,9 @@ class _WebViewScreenState extends State<WebViewScreen> {
         backgroundColor: const Color(0xFF0A1320),
         title: Text(
           _loopRunning
-              ? 'BOSS BOT • $_currentPick ₹${_currentAmount.toStringAsFixed(0)} (${_roundLeft}s)'
+              ? 'BOSS BOT • $_currentPick ₹${_currentAmount.toStringAsFixed(0)} • $_liveStatus'
               : 'AFD BOSS GAME',
+          style: const TextStyle(fontSize: 14),
         ),
         actions: [
           IconButton(
@@ -241,7 +340,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
                     }
                   },
                   child: Text(
-                    _loopRunning ? 'STOP AUTO BET (${_roundLeft}s)' : 'AUTO BET',
+                    _loopRunning ? 'STOP AUTO BET' : 'AUTO BET',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
