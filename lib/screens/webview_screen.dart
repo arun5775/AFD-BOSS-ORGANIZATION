@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-typedef RoundBetCallback = Future Function();
+
 
 class WebViewScreen extends StatefulWidget {
   const WebViewScreen({
@@ -18,7 +18,7 @@ class WebViewScreen extends StatefulWidget {
   final String? initialUrl;
   final ValueChanged<double>? onBalanceDetected;
   final Map<String, dynamic>? autoTriggerPayload;
-  final RoundBetCallback? onRoundBetTriggered;
+  final Future> Function()? onRoundBetTriggered;
   final VoidCallback? onAutoBetStopped;
 
   @override
