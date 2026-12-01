@@ -9,6 +9,6 @@ final appRoutes = <String, WidgetBuilder>{
   '/splash': (_) => const SplashScreen(),
   '/main': (_) => const MainScreen(),
   '/home': (_) => const HomeTab(),
-  '/maintenance': (_) => const MaintenanceScreen(),
+  '/maintenance': (_) => MaintenanceScreen(),
   '/webview': (_) => const WebViewScreen(),
 };

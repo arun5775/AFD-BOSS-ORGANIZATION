@@ -371,7 +371,7 @@ class _QuantumOrbitState extends State<_QuantumOrbit>
         child: Stack(
           children: List.generate(8, (i) {
             final angle = _controller.value * 2 * 3.14159 + i * (3.14159 / 4);
-            radius = 30.0;
+            const double radius = 30.0;
             return Positioned(
               left: 40 + radius * math.cos(angle) - 6,
               top: 40 + radius * math.sin(angle) - 6,
