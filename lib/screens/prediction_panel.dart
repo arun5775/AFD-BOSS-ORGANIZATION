@@ -151,7 +151,7 @@ class _PredictionPanelState extends State<PredictionPanel> {
   Widget _buildCalibratingUI() => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      children: [
+      children: const [
         CircularProgressIndicator(
           valueColor: AlwaysStoppedAnimation(Color(0xFF6C63FF)),
         ),
@@ -191,7 +191,7 @@ class _PredictionPanelState extends State<PredictionPanel> {
   Widget _buildOptimizingUI() => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      children: [
+      children: const [
         LinearProgressIndicator(
           valueColor: AlwaysStoppedAnimation(Color(0xFF00D4FF)),
         ),
@@ -398,7 +398,7 @@ class _QuantumOrbitState extends State<_QuantumOrbit>
 class _StatChip extends StatelessWidget {
   final String label;
   final String value;
-  _StatChip({required this.label, required this.value});
+  const _StatChip({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) => Column(

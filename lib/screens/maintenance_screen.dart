@@ -11,7 +11,7 @@ class MaintenanceScreen extends StatelessWidget {
           padding: EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
+            children: const [
               Icon(
                 Icons.warning_amber_rounded,
                 size: 64,
