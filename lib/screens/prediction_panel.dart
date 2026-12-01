@@ -19,7 +19,7 @@ class PredictionResult {
   final DateTime expiresAt;
   final String algorithmVersion;
 
-  const PredictionResult({
+  PredictionResult({
     required this.predictionId,
     required this.numbers,
     required this.confidence,
@@ -29,7 +29,7 @@ class PredictionResult {
 }
 
 class PredictionPanel extends StatefulWidget {
-  const PredictionPanel({
+  PredictionPanel({
     super.key,
     required this.onPredictionComplete,
   });
@@ -74,7 +74,7 @@ class _PredictionPanelState extends State<PredictionPanel> {
       predictionId: 'pred_${DateTime.now().millisecondsSinceEpoch}',
       numbers: [28, 35, 42],
       confidence: 94.2,
-      expiresAt: DateTime.now().add(const Duration(hours: 24)),
+      expiresAt: DateTime.now().add(Duration(hours: 24)),
       algorithmVersion: 'quantum_v2.3.0',
     );
 
@@ -87,17 +87,17 @@ class _PredictionPanelState extends State<PredictionPanel> {
 
   Future<void> _simulateCalibrating() async {
     setState(() => _status = PredictionStatus.calibrating);
-    await Future.delayed(const Duration(seconds: 3));
+    await Future.delayed(Duration(seconds: 3));
   }
 
   Future<void> _simulateConnecting() async {
     setState(() => _status = PredictionStatus.connecting);
-    await Future.delayed(const Duration(seconds: 4));
+    await Future.delayed(Duration(seconds: 4));
   }
 
   Future<void> _simulateOptimizing() async {
     setState(() => _status = PredictionStatus.optimizing);
-    await Future.delayed(const Duration(seconds: 3));
+    await Future.delayed(Duration(seconds: 3));
   }
 
   @override
@@ -130,19 +130,19 @@ class _PredictionPanelState extends State<PredictionPanel> {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
+        Text(
           'AI PREDICTION ENGINE',
           style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 16),
-        const Text(
+        SizedBox(height: 16),
+        Text(
           'v2.3.0',
           style: TextStyle(fontSize: 14, color: Color(0xFF9E9E9E)),
         ),
-        const SizedBox(height: 32),
+        SizedBox(height: 32),
         ElevatedButton(
           onPressed: _startPrediction,
-          child: const Text('START PREDICTION'),
+          child: Text('START PREDICTION'),
         ),
       ],
     ),
@@ -151,17 +151,17 @@ class _PredictionPanelState extends State<PredictionPanel> {
   Widget _buildCalibratingUI() => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      children: const [
-        const CircularProgressIndicator(
+      children: [
+        CircularProgressIndicator(
           valueColor: AlwaysStoppedAnimation(Color(0xFF6C63FF)),
         ),
-        const SizedBox(height: 24),
-        const Text(
+        SizedBox(height: 24),
+        Text(
           'CALIBRATING PREDICTION MATRIX...',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
         ),
-        const SizedBox(height: 8),
-        const Text(
+        SizedBox(height: 8),
+        Text(
           'Initializing quantum processors...',
           style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E)),
         ),
@@ -174,13 +174,13 @@ class _PredictionPanelState extends State<PredictionPanel> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _QuantumOrbit(),
-        const SizedBox(height: 24),
-        const Text(
+        SizedBox(height: 24),
+        Text(
           'CONNECTING TO QUANTUM SERVER...',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
         ),
-        const SizedBox(height: 8),
-        const Text(
+        SizedBox(height: 8),
+        Text(
           'CHECKING SERVER ACCESS...',
           style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E)),
         ),
@@ -191,17 +191,17 @@ class _PredictionPanelState extends State<PredictionPanel> {
   Widget _buildOptimizingUI() => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      children: const [
-        const LinearProgressIndicator(
+      children: [
+        LinearProgressIndicator(
           valueColor: AlwaysStoppedAnimation(Color(0xFF00D4FF)),
         ),
-        const SizedBox(height: 24),
-        const Text(
+        SizedBox(height: 24),
+        Text(
           'Optimizing prediction algorithms...',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
         ),
-        const SizedBox(height: 8),
-        const Text(
+        SizedBox(height: 8),
+        Text(
           'Calibrating prediction matrix...',
           style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E)),
         ),
@@ -213,22 +213,22 @@ class _PredictionPanelState extends State<PredictionPanel> {
     if (_result == null) return _buildErrorUI();
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(24),
         child: Card(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                Text(
                   'PREDICTION GENERATED',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0A0A0F),
+                    color: Color(0xFF0A0A0F),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -236,10 +236,10 @@ class _PredictionPanelState extends State<PredictionPanel> {
                     children: List.generate(
                       _result!.numbers.length,
                       (i) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: EdgeInsets.symmetric(horizontal: 8),
                         child: Text(
                           '${_result!.numbers[i]}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF6C63FF),
@@ -249,7 +249,7 @@ class _PredictionPanelState extends State<PredictionPanel> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
@@ -263,20 +263,20 @@ class _PredictionPanelState extends State<PredictionPanel> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: 24),
                 Row(
                   children: [
                     Expanded(
                       child: ElevatedButton(
                         onPressed: _placeBet,
-                        child: const Text('PLACE BET'),
+                        child: Text('PLACE BET'),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () => setState(() => _status = PredictionStatus.idle),
-                        child: const Text('REFRESH'),
+                        child: Text('REFRESH'),
                       ),
                     ),
                   ],
@@ -293,20 +293,20 @@ class _PredictionPanelState extends State<PredictionPanel> {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
+        Icon(
           Icons.error_outline,
           size: 48,
           color: Color(0xFFFF5252),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         Text(
           _error ?? 'Error generating prediction',
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: 24),
         ElevatedButton(
           onPressed: _startPrediction,
-          child: const Text('RETRY'),
+          child: Text('RETRY'),
         ),
       ],
     ),
@@ -321,14 +321,14 @@ class _PredictionPanelState extends State<PredictionPanel> {
     });
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('AFD_BET_EXECUTED'),
           backgroundColor: Color(0xFF00E676),
         ),
       );
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Bet placement failed'),
           backgroundColor: Color(0xFFFF5252),
         ),
@@ -350,7 +350,7 @@ class _QuantumOrbitState extends State<_QuantumOrbit>
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(seconds: 2),
+      duration: Duration(seconds: 2),
       vsync: this,
     )..repeat();
   }
@@ -371,7 +371,7 @@ class _QuantumOrbitState extends State<_QuantumOrbit>
         child: Stack(
           children: List.generate(8, (i) {
             final angle = _controller.value * 2 * 3.14159 + i * (3.14159 / 4);
-            const radius = 30.0;
+            radius = 30.0;
             return Positioned(
               left: 40 + radius * math.cos(angle) - 6,
               top: 40 + radius * math.sin(angle) - 6,
@@ -380,8 +380,8 @@ class _QuantumOrbitState extends State<_QuantumOrbit>
                 height: 12,
                 decoration: BoxDecoration(
                   color: Color.lerp(
-                    const Color(0xFF6C63FF),
-                    const Color(0xFF00D4FF),
+                    Color(0xFF6C63FF),
+                    Color(0xFF00D4FF),
                     i / 8,
                   ),
                   shape: BoxShape.circle,
@@ -398,18 +398,18 @@ class _QuantumOrbitState extends State<_QuantumOrbit>
 class _StatChip extends StatelessWidget {
   final String label;
   final String value;
-  const _StatChip({required this.label, required this.value});
+  _StatChip({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       Text(
         value,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
       ),
       Text(
         label,
-        style: const TextStyle(fontSize: 12, color: Color(0xFF9E9E9E)),
+        style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E)),
       ),
     ],
   );
