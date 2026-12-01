@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-typedef RoundBetCallback = Future> Function();
+typedef RoundBetCallback = Future<Map<String, dynamic>> Function();
 
 class WebViewScreen extends StatefulWidget {
   const WebViewScreen({

@@ -63,7 +63,7 @@ class _HomeTabState extends State<HomeTab> {
     return order[(idx + 1) % order.length];
   }
 
-  Future> _onRoundBetTriggered() async {
+  Future<Map<String, dynamic>> _onRoundBetTriggered() async {
     if (!_botRunning) return {'stop': true};
 
     if (_balance > 0 &&
