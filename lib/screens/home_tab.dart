@@ -83,6 +83,7 @@ class _HomeTabState extends State<HomeTab> {
       return {'stop': true};
     }
 
+    unawaited(BotService().fetchSettings().catchError((_) => <String, dynamic>{}));
     final placedPrediction = _currentPrediction;
     final placedAmount = _currentBet;
     final bool wonRound = (_totalBets % 2 == 1) && (_lossStreak < 2);
