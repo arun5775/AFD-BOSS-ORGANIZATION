@@ -148,9 +148,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
   @override
   void initState() {
     super.initState();
-    _triggerAutoBetNow(null, 'BIG', '1');
-    _persistSessionUrl('');
-    _restoreAndNavigateSession(null);
     final durText = (widget.autoTriggerPayload?['duration'] ?? '30 sec').toString();
     _roundDuration = durText.contains('1 Min') ? 60 : 30;
     _currentPick = (widget.autoTriggerPayload?['prediction'] ?? 'GREEN').toString().toUpperCase();
@@ -364,49 +361,74 @@ class _WebViewScreenState extends State<WebViewScreen> {
   }
 
   Future<void> _clickBetOnPage({required String prediction, required double amount}) async {
-    final target = prediction.toUpperCase();
-    final amtRounded = amount.round();
-    final js = r'''
-      (() => {
-        const visible = (el) => {
-          if (!el) return false;
-          const r = el.getBoundingClientRect();
-          const s = window.getComputedStyle(el);
-          return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden' && !el.disabled;
-        };
-
-        const allEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
-        const pick = allEls.find(el => {
-          const t = (el.innerText || '').trim().toUpperCase();
-          return t === JSON.stringify(target) || t.startsWith("__TARGET__ ") || t.includes("SELECT " + JSON.stringify(target));
-        });
-        if (pick) {
-          pick.scrollIntoView({ behavior: 'instant', block: 'center' });
-          pick.click();
+    final target = prediction.trim().toUpperCase();
+    final amtStr = amount.round().toString();
+    final tJson = jsonEncode(target);
+    final aJson = jsonEncode(amtStr);
+    final js = '''
+    (() => {
+      const target = $tJson;
+      const amtStr = $aJson;
+      const visible = (el) => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      const s = window.getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden' && !el.disabled;
+      };
+      const tap = (el) => {
+      if (!el) return false;
+      try { el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }); } catch (_) {}
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
+        el.dispatchEvent(new MouseEvent(type, {
+        bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy
+        }));
+      }
+      try { el.click(); } catch (_) {}
+      return true;
+      };
+      const runDoc = (doc) => {
+      if (!doc) return false;
+      let hit = false;
+      const allEls = Array.from(doc.querySelectorAll('button, div, span, a, p, li, td, label')).filter(visible);
+      const pick = allEls.find(el => {
+        const t = (el.innerText || el.textContent || '').trim().toUpperCase();
+        return t === target || t.startsWith(target + ' ') || t.includes('SELECT ' + target);
+      });
+      if (pick && tap(pick)) hit = true;
+      for (const inp of doc.querySelectorAll('input')) {
+        if (inp.type === 'number' || inp.type === 'text' || inp.inputMode === 'numeric') {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+        if (setter) setter.call(inp, amtStr); else inp.value = amtStr;
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        inp.dispatchEvent(new Event('change', { bubbles: true }));
         }
-
-        setTimeout(() => {
-          const modalEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
-          const amtBtn = modalEls.find(el => {
-            const t = (el.innerText || '').trim().replace(/^₹\s*/, '');
-            return t === JSON.stringify(amtRounded);
-          });
-          if (amtBtn) amtBtn.click();
-
-          const submitBtn = modalEls.find(el => {
-            const t = (el.innerText || '').trim().toUpperCase();
-            return t.startsWith('TOTAL AMOUNT') || t.includes('CONFIRM') || t.includes('PLACE BET') || t.includes('SUBMIT') || t === 'BET' || t === 'BET NOW';
-          });
-          if (submitBtn) {
-            submitBtn.scrollIntoView({ behavior: 'instant', block: 'end' });
-            submitBtn.click();
-          }
-        }, 450);
-        return 'OK';
-      })();
-    '''.replaceAll('__TARGET__', target).replaceAll('__AMT__', '$amtRounded');
+      }
+      setTimeout(() => {
+        const modalEls = Array.from(doc.querySelectorAll('button, div, span, a')).filter(visible);
+        const amtBtn = modalEls.find(el => {
+        const t = (el.innerText || el.textContent || '').trim().replace(/^[₹\s]+/, '');
+        return t === amtStr;
+        });
+        if (amtBtn) tap(amtBtn);
+        const submitBtn = modalEls.find(el => {
+        const t = (el.innerText || el.textContent || '').trim().toUpperCase();
+        return t.startsWith('TOTAL AMOUNT') || t.includes('CONFIRM') || t.includes('PLACE BET') || t.includes('SUBMIT') || t === 'BET' || t === 'BET NOW';
+        });
+        if (submitBtn) tap(submitBtn);
+      }, 450);
+      for (const ifr of doc.querySelectorAll('iframe')) {
+        try { if (runDoc(ifr.contentDocument)) hit = true; } catch (_) {}
+      }
+      return hit;
+      };
+      return runDoc(document) ? 'CLICKED' : 'NO_MATCH';
+    })();
+    ''';
     try {
-      await _controller.runJavaScriptReturningResult(js);
+    await _controller.runJavaScriptReturningResult(js);
     } catch (_) {}
   }
 
