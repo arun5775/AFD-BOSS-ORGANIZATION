@@ -3,13 +3,22 @@ class AutoBotEngine {
   int lossCount = 0;
   int roundIndex = 0;
 
-  void startBot() {
+  // Trend sequence derived from the provided TKG 91 CLUB trend sheets
+  static const List<String> _tkgTrendSequence = [
+    'SMALL', 'BIG', 'BIG', 'SMALL', 'SMALL', 'SMALL', 'SMALL',
+    'BIG', 'SMALL', 'SMALL', 'BIG', 'BIG', 'BIG', 'BIG',
+  ];
+
+  void startFromConfig({
+    required bool userClickedStartButton,
+  }) {
+    if (!userClickedStartButton) return;
     isRunning = true;
     lossCount = 0;
     roundIndex = 0;
   }
 
-  void stopBot({String reason = 'STOPPED'}) {
+  void stopBot() {
     isRunning = false;
   }
 
@@ -17,59 +26,71 @@ class AutoBotEngine {
     required String strategy,
     List<int> recentNumbers = const [],
   }) {
-    roundIndex += 1;
     final mode = strategy.trim().toUpperCase();
-    final seed = recentNumbers.isNotEmpty
-        ? (recentNumbers.last + roundIndex)
-        : (DateTime.now().second + roundIndex);
+    final trendPick = _tkgTrendSequence[roundIndex % _tkgTrendSequence.length];
+    roundIndex += 1;
 
     if (mode == 'BIG/SMALL') {
-      return (seed % 2 == 0) ? 'BIG' : 'SMALL';
+      return trendPick;
     }
 
     if (mode == 'MIXED') {
-      const mixedPool = ['GREEN', 'BIG', 'RED', 'SMALL', 'VIOLET', 'BIG', 'GREEN', 'SMALL'];
-      return mixedPool[seed % mixedPool.length];
+      final lastNum = recentNumbers.isNotEmpty ? recentNumbers.last : roundIndex;
+      if (lastNum == 0 || lastNum == 5) return 'VIOLET';
+      return trendPick;
     }
 
-    // COLOR mode across GREEN, RED, VIOLET
-    const colorPool = ['GREEN', 'RED', 'VIOLET', 'GREEN', 'RED'];
-    return colorPool[seed % colorPool.length];
+    // COLOR mode mapped cleanly without stuck repeat
+    final lastNum = recentNumbers.isNotEmpty ? recentNumbers.last : roundIndex;
+    if (lastNum == 0 || lastNum == 5) return 'VIOLET';
+    return trendPick == 'BIG' ? 'GREEN' : 'RED';
   }
 
-  String? stopReason({
+  double nextBetAmount({
+    required double baseBet,
+    required double multiplier,
+  }) {
+    final safeBase = baseBet > 0 ? baseBet : 100.0;
+    final safeMult = multiplier >= 1.0 ? multiplier : 1.0;
+    if (lossCount <= 0) return safeBase;
+    return safeBase * (safeMult * lossCount);
+  }
+
+  String? evaluateStopCondition({
     required double currentBalance,
     required double targetBalance,
     required double stopLossBalance,
     required int maxLosses,
   }) {
-    if (!isRunning) return 'MANUAL_STOP';
+    if (!isRunning) return 'NOT_STARTED';
     if (targetBalance > 0 && currentBalance >= targetBalance) return 'TARGET_REACHED';
     if (stopLossBalance > 0 && currentBalance <= stopLossBalance) return 'STOP_LOSS_REACHED';
     if (maxLosses > 0 && lossCount >= maxLosses) return 'MAX_LOSSES_REACHED';
     return null;
   }
 
-  bool shouldContinueLoop({
+  bool canRunAutoBet({
+    required bool openGameOnly,
     required double currentBalance,
     required double targetBalance,
     required double stopLossBalance,
     required int maxLosses,
   }) {
-    final reason = stopReason(
+    if (openGameOnly || !isRunning) return false;
+    final stopReason = evaluateStopCondition(
       currentBalance: currentBalance,
       targetBalance: targetBalance,
       stopLossBalance: stopLossBalance,
       maxLosses: maxLosses,
     );
-    if (reason != null && reason != 'MANUAL_STOP') {
+    if (stopReason != null) {
       isRunning = false;
       return false;
     }
-    return isRunning;
+    return true;
   }
 
-  void onRoundSettled({required bool won}) {
+  void recordOutcome({required bool won}) {
     if (won) {
       lossCount = 0;
     } else {
