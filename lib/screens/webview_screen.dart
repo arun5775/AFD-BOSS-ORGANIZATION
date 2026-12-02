@@ -41,23 +41,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
   int? _lastSeenSec;
   String _liveStatus = 'WAITING FOR GAME';
 
-  Future<void> _restoreAndNavigateSession(dynamic ctrl) async {
-    try {
-      if (ctrl == null) return;
-      if (ctrl == null) return;
-      if (_cachedSessionUrl != null && _cachedSessionUrl!.startsWith('http')) {
-        await ctrl.loadRequest(Uri.parse(_cachedSessionUrl!));
-        return;
-      }
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_kAfdSessionUrl);
-      if (saved != null && saved.startsWith('http')) {
-        _cachedSessionUrl = saved;
-        await ctrl.loadRequest(Uri.parse(saved));
-      }
-    } catch (_) {}
-  }
-
 
   String _buildAutoBetJs(String target, String amt) {
     final tEsc = target.replaceAll("\\", "\\\\").replaceAll("'", "\\'");
@@ -127,22 +110,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
   return scanDoc(document);
 })();
 ''';
-  }
-
-  Future<void> _triggerAutoBetNow(dynamic ctrl, String target, String amt) async {
-    if (ctrl == null) return;
-    try {
-      await ctrl.runJavaScript(_buildAutoBetJs(target, amt));
-    } catch (_) {}
-  }
-
-  Future<void> _persistSessionUrl(String url) async {
-    if (!url.startsWith('http')) return;
-    _cachedSessionUrl = (_cachedSessionUrl ?? url).isNotEmpty ? url : _cachedSessionUrl;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_kAfdSessionUrl, url);
-    } catch (_) {}
   }
 
   @override

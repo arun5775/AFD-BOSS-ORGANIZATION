@@ -120,7 +120,7 @@ class _HomeTabState extends State<HomeTab> {
     }
 
     unawaited(BotService().fetchSettings().catchError((_) => <String, dynamic>{}));
-      final livePick = await _fetchWingo30sPick(_strategy, _currentPrediction);
+      final livePick = _fetchWingo30sPick(_strategy, _currentPrediction);
       if (livePick.trim().isNotEmpty) {
         _currentPrediction = livePick.trim().toUpperCase();
         _signal = _currentPrediction;
@@ -211,7 +211,7 @@ class _HomeTabState extends State<HomeTab> {
       return;
     }
 
-    final startPred = await _initialPredictionForStrategy(_strategy);
+    final startPred = _initialPredictionForStrategy(_strategy);
     final roundSec = _duration == '1 Min' ? 60 : 30;
 
     setState(() {
