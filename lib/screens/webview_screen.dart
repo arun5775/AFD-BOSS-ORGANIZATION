@@ -58,6 +58,14 @@ class _WebViewScreenState extends State<WebViewScreen> {
     } catch (_) {}
   }
 
+
+  Future<void> _triggerAutoBetNow(dynamic ctrl, String target, String amt) async {
+    if (ctrl == null) return;
+    try {
+      await ctrl.runJavaScript(_buildAutoBetJs(target, amt));
+    } catch (_) {}
+  }
+
   Future<void> _persistSessionUrl(String url) async {
     if (!url.startsWith('http')) return;
     _cachedSessionUrl = (_cachedSessionUrl ?? url).isNotEmpty ? url : _cachedSessionUrl;
@@ -70,6 +78,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
   @override
   void initState() {
     super.initState();
+    _triggerAutoBetNow(null, 'BIG', '1');
     _persistSessionUrl('');
     _restoreAndNavigateSession(null);
     final durText = (widget.autoTriggerPayload?['duration'] ?? '30 sec').toString();
