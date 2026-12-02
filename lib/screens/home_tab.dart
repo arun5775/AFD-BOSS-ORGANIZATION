@@ -378,7 +378,7 @@ class _HomeTabState extends State<HomeTab> {
                         child: GestureDetector(
                           onTap: () => setState(() {
                             _strategy = mode;
-                            Future<String>.value(_currentPrediction = '' /* pending _initialPredictionForStrategy(mode) */).then((_) { if (mounted) setState(() {}); }); _initialPredictionForStrategy(mode).then((_) { if (mounted) setState(() {}); })
+                            Future<String>.value(_currentPrediction = _initialPredictionForStrategy(mode) ).then((_) { if (mounted) setState(() {}); }); _initialPredictionForStrategy(mode).then((_) { if (mounted) setState(() {}); })
                             _signal = _currentPrediction;
                           }),
                           child: Container(
