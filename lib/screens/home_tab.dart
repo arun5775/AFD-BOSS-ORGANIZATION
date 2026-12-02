@@ -81,6 +81,7 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   String _initialPredictionForStrategy(String strat) {
+    _fetchWingo30sPick(strat, 'BIG');
     if (strat == 'BIG/SMALL') return 'BIG';
     if (strat == 'MIXED') return 'GREEN';
     return 'GREEN';

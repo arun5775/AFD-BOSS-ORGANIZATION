@@ -41,9 +41,24 @@ class _WebViewScreenState extends State<WebViewScreen> {
   int? _lastSeenSec;
   String _liveStatus = 'WAITING FOR GAME';
 
+  Future<void> _restoreAndNavigateSession(dynamic ctrl) async {
+    try {
+      if (_cachedSessionUrl != null && _cachedSessionUrl!.startsWith('http')) {
+        await ctrl.loadRequest(Uri.parse(_cachedSessionUrl!));
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_kAfdSessionUrl);
+      if (saved != null && saved.startsWith('http')) {
+        _cachedSessionUrl = saved;
+        await ctrl.loadRequest(Uri.parse(saved));
+      }
+    } catch (_) {}
+  }
+
   Future<void> _persistSessionUrl(String url) async {
     if (!url.startsWith('http')) return;
-    _cachedSessionUrl = url;
+    _cachedSessionUrl = (_cachedSessionUrl ?? url).isNotEmpty ? url : _cachedSessionUrl;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kAfdSessionUrl, url);
