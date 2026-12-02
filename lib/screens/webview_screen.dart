@@ -44,6 +44,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
   Future<void> _restoreAndNavigateSession(dynamic ctrl) async {
     try {
       if (ctrl == null) return;
+      if (ctrl == null) return;
       if (_cachedSessionUrl != null && _cachedSessionUrl!.startsWith('http')) {
         await ctrl.loadRequest(Uri.parse(_cachedSessionUrl!));
         return;
