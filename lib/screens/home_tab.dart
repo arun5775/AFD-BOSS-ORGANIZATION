@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/bot_service.dart';
@@ -47,16 +46,6 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   
-  Future<String?> _fetchLiveWingoPrediction(String strat, String fallback) async {
-    try {
-      final client = BotService();
-      final res = await client.fetchSettings().catchError((_) => <String, dynamic>{});
-      if (res.isEmpty) return null;
-      return null;
-    } catch (_) {
-      return null;
-    }
-  }
 
   String _initialPredictionForStrategy(String strat) {
     if (strat == 'BIG/SMALL') return 'BIG';
