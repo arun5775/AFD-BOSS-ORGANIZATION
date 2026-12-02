@@ -70,7 +70,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.url.isNotEmpty) { _persistSessionUrl(widget.url); }
     _restoreAndNavigateSession(null);
     final durText = (widget.autoTriggerPayload?['duration'] ?? '30 sec').toString();
     _roundDuration = durText.contains('1 Min') ? 60 : 30;
