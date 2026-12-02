@@ -269,7 +269,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
         const allEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
         const pick = allEls.find(el => {
           const t = (el.innerText || '').trim().toUpperCase();
-          return t === "__TARGET__" || t.startsWith("__TARGET__ ") || t.includes("SELECT " + "__TARGET__");
+          return t === JSON.stringify(target) || t.startsWith("__TARGET__ ") || t.includes("SELECT " + JSON.stringify(target));
         });
         if (pick) {
           pick.scrollIntoView({ behavior: 'instant', block: 'center' });
@@ -280,7 +280,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
           const modalEls = Array.from(document.querySelectorAll('button, div, span, a')).filter(visible);
           const amtBtn = modalEls.find(el => {
             const t = (el.innerText || '').trim().replace(/^₹\s*/, '');
-            return t === "__AMT__";
+            return t === JSON.stringify(amtRounded);
           });
           if (amtBtn) amtBtn.click();
 
