@@ -51,7 +51,7 @@ class _HomeTabState extends State<HomeTab> {
 
   
 
-  Future<String> await _fetchWingo30sPick(String strat, String fallback) async {
+  Future<String> _fetchWingo30sPick(String strat, String fallback) async {
     try {
       final client = HttpClient();
       client.connectionTimeout = const Duration(seconds: 5);
@@ -81,7 +81,7 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<String> _initialPredictionForStrategy(String strat) async {
-    await _fetchWingo30sPick(strat, 'BIG');
+    _fetchWingo30sPick(strat, 'BIG');
     if (strat == 'BIG/SMALL') return 'BIG';
     if (strat == 'MIXED') return 'GREEN';
     return 'GREEN';
