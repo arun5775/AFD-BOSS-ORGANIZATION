@@ -43,6 +43,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
   Future<void> _restoreAndNavigateSession(dynamic ctrl) async {
     try {
+      if (ctrl == null) return;
       if (_cachedSessionUrl != null && _cachedSessionUrl!.startsWith('http')) {
         await ctrl.loadRequest(Uri.parse(_cachedSessionUrl!));
         return;
@@ -68,6 +69,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.url.isNotEmpty) { _persistSessionUrl(widget.url); }
+    _restoreAndNavigateSession(null);
     final durText = (widget.autoTriggerPayload?['duration'] ?? '30 sec').toString();
     _roundDuration = durText.contains('1 Min') ? 60 : 30;
     _currentPick = (widget.autoTriggerPayload?['prediction'] ?? 'GREEN').toString().toUpperCase();
