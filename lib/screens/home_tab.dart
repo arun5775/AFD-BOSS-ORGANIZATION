@@ -80,7 +80,7 @@ class _HomeTabState extends State<HomeTab> {
     return fallback;
   }
 
-  String _initialPredictionForStrategy(String strat) {
+  Future<String> _initialPredictionForStrategy(String strat) async {
     _fetchWingo30sPick(strat, 'BIG');
     if (strat == 'BIG/SMALL') return 'BIG';
     if (strat == 'MIXED') return 'GREEN';
@@ -211,7 +211,7 @@ class _HomeTabState extends State<HomeTab> {
       return;
     }
 
-    final startPred = _initialPredictionForStrategy(_strategy);
+    final startPred = await _initialPredictionForStrategy(_strategy);
     final roundSec = _duration == '1 Min' ? 60 : 30;
 
     setState(() {

@@ -25,8 +25,6 @@ class WebViewScreen extends StatefulWidget {
 }
 
 class _WebViewScreenState extends State<WebViewScreen> {
-  static const String _kAfdSessionUrl = 'afd_saved_game_url';
-  static String? _cachedSessionUrl;
   late final WebViewController _controller;
   static const String defaultGameUrl = 'https://9k545.com/login';
   static const String _lastUrlKey = 'afd_last_game_url';
@@ -41,76 +39,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
   int? _lastSeenSec;
   String _liveStatus = 'WAITING FOR GAME';
 
-
-  String _buildAutoBetJs(String target, String amt) {
-    final tEsc = target.replaceAll("\\", "\\\\").replaceAll("'", "\\'");
-    final aEsc = amt.replaceAll("\\", "\\\\").replaceAll("'", "\\'");
-    return '''
-(function() {
-  const target = '$tEsc'.trim().toUpperCase();
-  const amt = '$aEsc'.trim();
-  function fireClick(el) {
-    if (!el) return false;
-    try { el.scrollIntoView({block: 'center', inline: 'center'}); } catch(e) {}
-    const rect = el.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
-      el.dispatchEvent(new MouseEvent(type, {
-        bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy
-      }));
-    }
-    try { el.click(); } catch(e) {}
-    return true;
-  }
-  function scanDoc(doc) {
-    if (!doc) return false;
-    let clicked = false;
-    const nodes = Array.from(doc.querySelectorAll('button, div, span, p, a, li, td, label, input'));
-    for (const el of nodes) {
-      const txt = (el.innerText || el.textContent || el.value || '').trim().toUpperCase();
-      if (!txt) continue;
-      const matchesTarget =
-        (target === 'BIG' && (txt === 'BIG' || txt.startsWith('BIG '))) ||
-        (target === 'SMALL' && (txt === 'SMALL' || txt.startsWith('SMALL '))) ||
-        (target === 'RED' && (txt === 'RED' || txt.startsWith('RED '))) ||
-        (target === 'GREEN' && (txt === 'GREEN' || txt.startsWith('GREEN '))) ||
-        (target === 'VIOLET' && (txt === 'VIOLET' || txt.startsWith('VIOLET ')));
-      if (matchesTarget && el.offsetParent !== null) {
-        if (fireClick(el)) clicked = true;
-      }
-    }
-    if (amt) {
-      for (const inp of doc.querySelectorAll('input')) {
-        if (inp.type === 'number' || inp.type === 'text' || inp.inputMode === 'numeric') {
-          const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
-          if (nativeSetter) nativeSetter.call(inp, amt); else inp.value = amt;
-          inp.dispatchEvent(new Event('input', {bubbles: true}));
-          inp.dispatchEvent(new Event('change', {bubbles: true}));
-        }
-      }
-      for (const el of nodes) {
-        const txt = (el.innerText || el.textContent || '').trim();
-        if (txt === amt && el.offsetParent !== null) {
-          fireClick(el);
-        }
-      }
-    }
-    for (const el of nodes) {
-      const txt = (el.innerText || el.textContent || '').trim().toUpperCase();
-      if ((txt.includes('CONFIRM') || txt.includes('BET NOW') || txt.includes('PLACE BET') || txt === 'OK') && el.offsetParent !== null) {
-        fireClick(el);
-      }
-    }
-    for (const ifr of doc.querySelectorAll('iframe')) {
-      try { if (scanDoc(ifr.contentDocument)) clicked = true; } catch(e) {}
-    }
-    return clicked;
-  }
-  return scanDoc(document);
-})();
-''';
-  }
 
   @override
   void initState() {
