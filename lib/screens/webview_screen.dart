@@ -293,6 +293,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
         return t === target || t.startsWith(target + ' ') || t.includes('SELECT ' + target);
       });
       if (pick && tap(pick)) hit = true;
+
       for (const inp of doc.querySelectorAll('input')) {
         if (inp.type === 'number' || inp.type === 'text' || inp.inputMode === 'numeric') {
         const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
@@ -301,6 +302,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
         inp.dispatchEvent(new Event('change', { bubbles: true }));
         }
       }
+
       setTimeout(() => {
         const modalEls = Array.from(doc.querySelectorAll('button, div, span, a')).filter(visible);
         const amtBtn = modalEls.find(el => {
@@ -308,12 +310,14 @@ class _WebViewScreenState extends State<WebViewScreen> {
         return t === amtStr;
         });
         if (amtBtn) tap(amtBtn);
+
         const submitBtn = modalEls.find(el => {
         const t = (el.innerText || el.textContent || '').trim().toUpperCase();
         return t.startsWith('TOTAL AMOUNT') || t.includes('CONFIRM') || t.includes('PLACE BET') || t.includes('SUBMIT') || t === 'BET' || t === 'BET NOW';
         });
         if (submitBtn) tap(submitBtn);
       }, 450);
+
       for (const ifr of doc.querySelectorAll('iframe')) {
         try { if (runDoc(ifr.contentDocument)) hit = true; } catch (_) {}
       }
