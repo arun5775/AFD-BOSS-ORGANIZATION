@@ -25,7 +25,6 @@ class WebViewScreen extends StatefulWidget {
 }
 
 class _WebViewScreenState extends State<WebViewScreen> {
-  static String? _lastActiveGameUrl;
   late final WebViewController _controller;
   static const String defaultGameUrl = 'https://9k545.com/login';
   static const String _lastUrlKey = 'afd_last_game_url';
