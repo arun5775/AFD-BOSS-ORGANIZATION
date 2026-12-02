@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../services/bot_service.dart';
 import 'webview_screen.dart';
 
 class HomeTab extends StatefulWidget {
@@ -90,6 +92,7 @@ class _HomeTabState extends State<HomeTab> {
         _totalBets++;
         if (wonRound) {
           _wins++;
+          SystemSound.play(SystemSoundType.click);
           _lossStreak = 0;
           final gained = placedAmount * 0.9;
           _balance += gained;

@@ -59,7 +59,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
               await prefs.setString(_lastUrlKey, url);
             }
             await _syncBalanceFromPage();
-            if (widget.autoTriggerPayload != null && !_loopRunning) {
+            if (widget.autoTriggerPayload != null && widget.onRoundBetTriggered != null && !_loopRunning) {
               _startRoundLoop();
             }
           },
