@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/bot_service.dart';
@@ -48,6 +50,35 @@ class _HomeTabState extends State<HomeTab> {
   
 
   
+
+  Future<String> _fetchWingo30sPick(String strat, String fallback) async {
+    try {
+      final client = HttpClient();
+      client.connectionTimeout = const Duration(seconds: 5);
+      final req = await client.getUrl(Uri.parse(
+        'https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json?pageNo=1&pageSize=20',
+      ));
+      final resp = await req.close();
+      if (resp.statusCode == 200) {
+        final body = await resp.transform(utf8.decoder).join();
+        final decoded = jsonDecode(body);
+        final list = (decoded is Map && decoded['data'] is Map) ? decoded['data']['list'] : null;
+        if (list is List && list.isNotEmpty) {
+          final first = list.first;
+          final numVal = int.tryParse('${first['number'] ?? ''}') ?? 0;
+          final colorVal = '${first['color'] ?? ''}'.toLowerCase();
+          final s = strat.toUpperCase();
+          if (s.contains('BIG') || s.contains('SMALL')) {
+            return numVal >= 5 ? 'SMALL' : 'BIG';
+          }
+          if (colorVal.contains('red')) return 'GREEN';
+          if (colorVal.contains('green')) return 'RED';
+          return numVal >= 5 ? 'BIG' : 'SMALL';
+        }
+      }
+    } catch (_) {}
+    return fallback;
+  }
 
   String _initialPredictionForStrategy(String strat) {
     if (strat == 'BIG/SMALL') return 'BIG';

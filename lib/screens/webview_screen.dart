@@ -25,6 +25,8 @@ class WebViewScreen extends StatefulWidget {
 }
 
 class _WebViewScreenState extends State<WebViewScreen> {
+  static const String _kAfdSessionUrl = 'afd_saved_game_url';
+  static String? _cachedSessionUrl;
   late final WebViewController _controller;
   static const String defaultGameUrl = 'https://9k545.com/login';
   static const String _lastUrlKey = 'afd_last_game_url';
@@ -38,6 +40,15 @@ class _WebViewScreenState extends State<WebViewScreen> {
   String _lastBetPeriod = '';
   int? _lastSeenSec;
   String _liveStatus = 'WAITING FOR GAME';
+
+  Future<void> _persistSessionUrl(String url) async {
+    if (!url.startsWith('http')) return;
+    _cachedSessionUrl = url;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kAfdSessionUrl, url);
+    } catch (_) {}
+  }
 
   @override
   void initState() {
