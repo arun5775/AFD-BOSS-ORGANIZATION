@@ -306,7 +306,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
       setTimeout(() => {
         const modalEls = Array.from(doc.querySelectorAll('button, div, span, a')).filter(visible);
         const amtBtn = modalEls.find(el => {
-        const t = (el.innerText || el.textContent || '').trim().replace(/^[₹\s]+/, '');
+        const t = (el.innerText || el.textContent || '').trim().replace(/^[₹s]+/, '');
         return t === amtStr;
         });
         if (amtBtn) tap(amtBtn);
