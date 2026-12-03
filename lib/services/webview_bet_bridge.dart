@@ -6,9 +6,6 @@ class WebViewBetBridge {
     required String roundId,
     required bool lockMarket,
   }) {
-    final safeOption = option.replaceAll("'", "\\'");
-    final safeAmount = amount.toString();
-    final safeRound = roundId.replaceAll("'", "\\'");
     final safeInterval = intervalKey.replaceAll("'", "\\'");
 
     return """(function() {
