@@ -1,0 +1,30 @@
+{
+  "roundIdSelectors": [
+    ".issue-number",
+    ".period-id",
+    ".timer-card.active",
+    ".timer-card"
+  ],
+  "optionSelectors": {
+    "BIG": ["[data-bet=\"BIG\"]", ".bet-big", "button:contains(\"Big\")"],
+    "SMALL": ["[data-bet=\"SMALL\"]", ".bet-small", "button:contains(\"Small\")"],
+    "RED": ["[data-color=\"red\"]", ".color-red"],
+    "GREEN": ["[data-color=\"green\"]", ".color-green"],
+    "VIOLET": ["[data-color=\"violet\"]", ".color-violet"]
+  },
+  "amountInputSelectors": [
+    "input[type=\"number\"]",
+    "input[name*=\"amount\" i]",
+    ".bet-amount input"
+  ],
+  "confirmButtonSelectors": [
+    "button.confirm-bet",
+    "button.submit-bet",
+    "[data-action=\"confirm\"]"
+  ],
+  "historyEndpoints": [
+    "/GetHistoryIssuePage.json",
+    "/WinGo/WinGo_1M.json",
+    "/WinGo/WinGo_30S.json"
+  ]
+}
