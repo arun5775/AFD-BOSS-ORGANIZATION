@@ -182,7 +182,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
       _lastSeenSec = secLeft;
     }
 
-    if (newPeriodDetected || newCycleFromTimer) {
+    final bool firstTickAfterStart = _lastBetPeriod.isEmpty && !locked && (secLeft == null || secLeft > 5);
+    if (firstTickAfterStart || newPeriodDetected || newCycleFromTimer) {
       final roundKey = period.isNotEmpty
           ? period
           : 'cycle_${DateTime.now().millisecondsSinceEpoch ~/ 25000}';
