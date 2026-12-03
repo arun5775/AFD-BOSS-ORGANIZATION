@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import '../services/tkg_bot_session_runner.dart';
+import '../services/tkg_settlement_runner.dart';
 
 class BotWebViewScreen extends StatefulWidget {
   final String initialUrl;
@@ -12,9 +12,9 @@ class BotWebViewScreen extends StatefulWidget {
 
 class _BotWebViewScreenState extends State<BotWebViewScreen> {
   late final WebViewController _webController;
-  late final TkgBotSessionRunner _runner;
+  late final TkgSettlementRunner _runner;
   bool _isRunning = false;
-  String _lastStatus = 'IDLE';
+  String _status = 'IDLE';
 
   @override
   void initState() {
@@ -23,7 +23,7 @@ class _BotWebViewScreenState extends State<BotWebViewScreen> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..loadRequest(Uri.parse(widget.initialUrl));
 
-    _runner = TkgBotSessionRunner(
+    _runner = TkgSettlementRunner(
       webViewController: _webController,
       fetchCurrentRoundId: () async {
         final res = await _webController.runJavaScriptReturningResult(
@@ -32,32 +32,28 @@ class _BotWebViewScreenState extends State<BotWebViewScreen> {
         final cleaned = res.toString().replaceAll('"', '').trim();
         return cleaned.isEmpty ? null : cleaned;
       },
+      onStatusChange: (statusText, running) {
+        if (!mounted) return;
+        setState(() {
+          _status = statusText;
+          _isRunning = running;
+        });
+      },
     );
   }
 
-  Future<void> _startBot() async {
-    final cfg = <String, dynamic>{
+  Future<void> _start() async {
+    await _runner.startSession({
       'intervalKey': 'wingo30sec',
       'baseStake': 10.0,
       'multiplier': 2.0,
       'maxSteps': 5,
       'lockMarketDuringRun': true,
-    };
-    await _runner.startSession(cfg);
-    if (!mounted) return;
-    setState(() {
-      _isRunning = _runner.botController.isRunning;
-      _lastStatus = _isRunning ? 'RUNNING' : 'STOPPED';
     });
   }
 
-  Future<void> _stopBot() async {
+  Future<void> _stop() async {
     await _runner.stopSession(reason: 'USER_STOP');
-    if (!mounted) return;
-    setState(() {
-      _isRunning = false;
-      _lastStatus = 'USER_STOP';
-    });
   }
 
   @override
@@ -77,20 +73,10 @@ class _BotWebViewScreenState extends State<BotWebViewScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Status: \$_lastStatus'),
-                Row(
-                  children: [
-                    ElevatedButton(
-                      onPressed: _isRunning ? null : _startBot,
-                      child: const Text('Start'),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: _isRunning ? _stopBot : null,
-                      child: const Text('Stop'),
-                    ),
-                  ],
-                ),
+                Expanded(child: Text('Status: \$_status', overflow: TextOverflow.ellipsis)),
+                ElevatedButton(onPressed: _isRunning ? null : _start, child: const Text('Start')),
+                const SizedBox(width: 8),
+                ElevatedButton(onPressed: _isRunning ? _stop : null, child: const Text('Stop')),
               ],
             ),
           ),
