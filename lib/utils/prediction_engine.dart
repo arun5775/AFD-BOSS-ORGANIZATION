@@ -35,10 +35,10 @@ class PredictionEngine {
       final last = recentOutcomes.last.toUpperCase();
       if (lossStreak > 0) {
         nextOption = (last == 'BIG') ? 'SMALL' : 'BIG';
-        reason = 'Recovery flip after \$lossStreak loss(es)';
+        reason = 'Recovery flip after $lossStreak loss(es)';
       } else {
         nextOption = (last == 'BIG' || last == 'SMALL') ? last : 'BIG';
-        reason = 'Trend follow from last outcome (\$last)';
+        reason = 'Trend follow from last outcome ($last)';
       }
     }
 

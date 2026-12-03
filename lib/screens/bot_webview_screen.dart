@@ -27,7 +27,7 @@ class _BotWebViewScreenState extends State<BotWebViewScreen> {
       webViewController: _webController,
       fetchCurrentRoundId: () async {
         final res = await _webController.runJavaScriptReturningResult(
-          "(document.querySelector('.timer-card.active,.timer-card')?.innerText || '').trim()",
+          "(document.querySelector('.issue-number, .period-id, .timer-card.active, .timer-card')?.innerText || '').trim()",
         );
         final cleaned = res.toString().replaceAll('"', '').trim();
         return cleaned.isEmpty ? null : cleaned;
@@ -73,7 +73,7 @@ class _BotWebViewScreenState extends State<BotWebViewScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(child: Text('Status: \$_status', overflow: TextOverflow.ellipsis)),
+                Expanded(child: Text('Status: $_status', overflow: TextOverflow.ellipsis)),
                 ElevatedButton(onPressed: _isRunning ? null : _start, child: const Text('Start')),
                 const SizedBox(width: 8),
                 ElevatedButton(onPressed: _isRunning ? _stop : null, child: const Text('Stop')),

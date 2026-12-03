@@ -56,8 +56,8 @@ public class MainActivity extends FlutterActivity {
             case "startForeground": {
                 String interval = call.argument("interval");
                 String intervalLabel = call.argument("intervalLabel");
-                if (interval == null) interval = "wingo30sec";
-                if (intervalLabel == null) intervalLabel = interval;
+                if (interval == null || interval.isEmpty()) interval = "wingo30sec";
+                if (intervalLabel == null || intervalLabel.isEmpty()) intervalLabel = interval;
 
                 Intent svcIntent = new Intent(this, BotForegroundService.class);
                 svcIntent.setAction(BotForegroundService.ACTION_START);
@@ -70,6 +70,14 @@ public class MainActivity extends FlutterActivity {
                     startService(svcIntent);
                 }
                 result.success("FOREGROUND_STARTED:" + interval + ":" + intervalLabel);
+                break;
+            }
+            case "updateStatus": {
+                String status = call.argument("status");
+                if (status == null || status.isEmpty()) {
+                    status = "Monitoring selected WinGo game";
+                }
+                result.success(status);
                 break;
             }
             case "stopForeground": {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'app_bot_controller.dart';
 
@@ -21,22 +22,68 @@ class TkgSettlementRunner {
   TkgSettlementRunner({
     required this.webViewController,
     required this.fetchCurrentRoundId,
-    this.fetchSettlement,
+    SettlementExtractor? fetchSettlement,
     this.onStatusChange,
-  }) {
+  })  : fetchSettlement = fetchSettlement ?? ((roundId) => defaultExtractSettlement(webViewController, roundId)) {
     botController = AppBotController(
       runJs: (jsCode) async {
         final raw = await webViewController.runJavaScriptReturningResult(jsCode);
-        final s = raw.toString();
-        if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
-          return s.substring(1, s.length - 1);
-        }
-        return s;
+        return _unwrapJsString(raw.toString());
       },
     );
   }
 
-  Future<void> startSession(Map<String, dynamic> rawConfig, {Duration pollInterval = const Duration(seconds: 2)}) async {
+  static String _unwrapJsString(String raw) {
+    var s = raw.trim();
+    if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
+      s = s.substring(1, s.length - 1);
+    }
+    return s.replaceAll('\\"', '"').replaceAll('\\\\', '\\');
+  }
+
+  static Future<({String outcome, double pnlDelta})?> defaultExtractSettlement(
+    WebViewController controller,
+    String settledRoundId,
+  ) async {
+    const js = r"""
+(function() {
+  const row = document.querySelector(".history-row, .record-row, table tbody tr");
+  const text = (row ? row.innerText : document.body.innerText || "");
+  let outcome = "";
+  if (/\bBIG\b/i.test(text)) outcome = "BIG";
+  else if (/\bSMALL\b/i.test(text)) outcome = "SMALL";
+  else if (/\bRED\b/i.test(text)) outcome = "RED";
+  else if (/\bGREEN\b/i.test(text)) outcome = "GREEN";
+  else if (/\bVIOLET\b/i.test(text)) outcome = "VIOLET";
+
+  const pnlMatch = text.match(/([+-]?\d+(?:\.\d{1,2})?)\s*(?:USDT|INR|₹|\$)?/i);
+  const pnlDelta = pnlMatch ? parseFloat(pnlMatch[1]) : 0.0;
+  return JSON.stringify({
+    outcome: outcome,
+    pnlDelta: Number.isNaN(pnlDelta) ? 0.0 : pnlDelta
+  });
+})();
+""";
+    final raw = await controller.runJavaScriptReturningResult(js);
+    final decodedText = _unwrapJsString(raw.toString());
+    try {
+      final map = jsonDecode(decodedText);
+      if (map is Map<String, dynamic>) {
+        final outcome = (map['outcome'] ?? '').toString().trim().toUpperCase();
+        final pnlRaw = map['pnlDelta'];
+        final pnlDelta = pnlRaw is num ? pnlRaw.toDouble() : (double.tryParse(pnlRaw.toString()) ?? 0.0);
+        if (outcome.isNotEmpty) {
+          return (outcome: outcome, pnlDelta: pnlDelta);
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> startSession(
+    Map<String, dynamic> rawConfig, {
+    Duration pollInterval = const Duration(seconds: 2),
+  }) async {
     await botController.startFromConfigBox(rawConfig);
     onStatusChange?.call(botController.isRunning ? 'RUNNING' : 'STOPPED', botController.isRunning);
     if (!botController.isRunning) return;
@@ -47,7 +94,13 @@ class TkgSettlementRunner {
   }
 
   Future<void> _onPollTick() async {
-    if (_busy || !botController.isRunning) return;
+    if (_busy) return;
+    if (!botController.isRunning) {
+      _pollTimer?.cancel();
+      onStatusChange?.call('STOPPED', false);
+      return;
+    }
+
     _busy = true;
     try {
       final roundId = (await fetchCurrentRoundId())?.trim();
@@ -63,9 +116,15 @@ class TkgSettlementRunner {
               outcome: settled.outcome,
               pnlDelta: settled.pnlDelta,
             );
-            onStatusChange?.call('SETTLED:\${settled.outcome} (\${settled.pnlDelta})', botController.isRunning);
+            onStatusChange?.call('SETTLED:${settled.outcome} (${settled.pnlDelta})', botController.isRunning);
           }
         }
+      }
+
+      if (!botController.isRunning) {
+        _pollTimer?.cancel();
+        onStatusChange?.call('STOPPED', false);
+        return;
       }
 
       if (_lastProcessedRoundId != roundId) {
@@ -74,7 +133,7 @@ class TkgSettlementRunner {
         if (status == 'TKG_BOT_ORDER_ACCEPTED') {
           _lastBetRoundId = roundId;
         }
-        onStatusChange?.call('\$roundId -> \$status', botController.isRunning);
+        onStatusChange?.call('$roundId -> $status', botController.isRunning);
       }
     } finally {
       _busy = false;

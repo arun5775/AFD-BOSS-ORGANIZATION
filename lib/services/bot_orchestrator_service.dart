@@ -21,6 +21,7 @@ class BotOrchestratorService {
   bool _isRunning = false;
   int _lossStreak = 0;
   double _sessionPnl = 0.0;
+  String _lastStopReason = 'IDLE';
   final List<String> _history = [];
 
   BotOrchestratorService({
@@ -40,6 +41,7 @@ class BotOrchestratorService {
 
   bool get isRunning => _isRunning;
   double get sessionPnl => _sessionPnl;
+  String get lastStopReason => _lastStopReason;
 
   Future<void> startBot(BotConfigModel config) async {
     if (_isRunning || !config.isValid) return;
@@ -47,10 +49,11 @@ class BotOrchestratorService {
     _isRunning = true;
     _lossStreak = 0;
     _sessionPnl = 0.0;
+    _lastStopReason = 'RUNNING';
 
     await _runtimeBridge.startForeground(
       intervalKey: config.intervalKey,
-      statusText: 'BOT_STARTED:\${config.intervalKey}',
+      statusText: 'BOT_STARTED:${config.intervalKey}',
     );
   }
 
@@ -76,7 +79,7 @@ class BotOrchestratorService {
     );
 
     await _runtimeBridge.updateStatus(
-      'BET:\${signal.option} \${signal.stakeAmount} (Step \${signal.stepIndex})',
+      'BET:${signal.option} ${signal.stakeAmount} (Step ${signal.stepIndex})',
     );
 
     final statusCode = await _executeBet(
@@ -86,7 +89,7 @@ class BotOrchestratorService {
       roundId: roundId,
     );
 
-    await _runtimeBridge.updateStatus('STATUS:\$statusCode');
+    await _runtimeBridge.updateStatus('STATUS:$statusCode');
     return statusCode;
   }
 
@@ -106,7 +109,8 @@ class BotOrchestratorService {
   Future<void> stopBot({String reason = 'USER_STOP'}) async {
     if (!_isRunning) return;
     _isRunning = false;
-    await _runtimeBridge.updateStatus('BOT_STOPPED:\$reason');
+    _lastStopReason = reason;
+    await _runtimeBridge.updateStatus('BOT_STOPPED:$reason');
     await _runtimeBridge.stopForeground();
   }
 
