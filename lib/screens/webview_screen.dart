@@ -223,7 +223,12 @@ class _WebViewScreenState extends State<WebViewScreen> {
         });
       }
 
-      await _clickBetOnPage(prediction: _currentPick, amount: _currentAmount);
+      final clickRes = await _clickBetOnPage(prediction: _currentPick, amount: _currentAmount);
+      if (mounted) {
+        setState(() {
+          _liveStatus = '$clickRes • $_currentPick ₹${_currentAmount.toStringAsFixed(0)}';
+        });
+      }
     } finally {
       _placingNow = false;
     }
@@ -255,7 +260,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
     } catch (_) {}
   }
 
-  Future<void> _clickBetOnPage({required String prediction, required double amount}) async {
+  Future<String> _clickBetOnPage({required String prediction, required double amount}) async {
     final target = prediction.trim().toUpperCase();
     final amtStr = amount.round().toString();
     final tJson = jsonEncode(target);
@@ -327,8 +332,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
     })();
     ''';
     try {
-    await _controller.runJavaScriptReturningResult(js);
-    } catch (_) {}
+      final rawRes = await _controller.runJavaScriptReturningResult(js);
+      return rawRes.toString().replaceAll('"', '').trim();
+    } catch (e) {
+      return 'JS_ERR';
+    }
   }
 
   @override

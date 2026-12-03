@@ -81,7 +81,8 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<String> _initialPredictionForStrategy(String strat) async {
-    _fetchWingo30sPick(strat, 'BIG');
+    final live = await _fetchWingo30sPick(strat, 'BIG');
+    if (live.trim().isNotEmpty) return live.trim().toUpperCase();
     if (strat == 'BIG/SMALL') return 'BIG';
     if (strat == 'MIXED') return 'GREEN';
     return 'GREEN';
