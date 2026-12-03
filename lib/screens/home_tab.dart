@@ -173,13 +173,6 @@ class _HomeTabState extends State<HomeTab> {
     return {
       'prediction': _currentPrediction,
       'bet_amount': _currentBet,
-      'stop': false,
-    };
-    return {
-      'stop': false,
-      'prediction': placedPrediction,
-      'bet_amount': placedAmount,
-    };
   }
 
   Future<void> _openGame({bool triggerAutoBet = false}) async {
