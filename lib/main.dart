@@ -1,34 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'core/router.dart';
-import 'core/theme.dart';
+import 'screens/home_bot_screen.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // 1. Initialize wake lock (keeps screen on during predictions)
-  await WakelockPlus.enable();
-
-  // 2. Initialize device info
-final prefs = await SharedPreferences.getInstance();
-
-  // 3. Load persisted state (last prediction, tokens, etc.)
-  final String? lastToken = prefs.getString('auth_token');
-
-  // 4. Run app
-  runApp(AFD(initialToken: lastToken));
+  runApp(const TkgFuturisticApp());
 }
 
-class AFD extends StatelessWidget {
-  const AFD({super.key, this.initialToken});
-  final String? initialToken;
+class TkgFuturisticApp extends StatelessWidget {
+  const TkgFuturisticApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'AFD BOSS ORGANIZATION',
-    theme: buildTheme(),
-    initialRoute: '/splash',
-    routes: appRoutes,
-  );
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'TKG Futuristic V5',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark(useMaterial3: true),
+      home: const HomeBotScreen(),
+    );
+  }
 }
