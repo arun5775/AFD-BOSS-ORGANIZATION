@@ -33,19 +33,10 @@ class TkgBotSessionRunner {
     );
   }
 
-  Duration _intervalDuration(String intervalKey) {
-    final k = intervalKey.toLowerCase();
-    if (k.contains('30')) return const Duration(seconds: 30);
-    if (k.contains('3')) return const Duration(minutes: 3);
-    if (k.contains('5')) return const Duration(minutes: 5);
-    return const Duration(seconds: 60);
-  }
-
   Future<void> startSession(Map<String, dynamic> rawConfig) async {
     await botController.startFromConfigBox(rawConfig);
     if (!botController.isRunning) return;
 
-    final interval = botController.currentConfig.intervalKey;
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) => _onPollTick());
     await _onPollTick();

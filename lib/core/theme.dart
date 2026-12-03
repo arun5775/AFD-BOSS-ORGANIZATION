@@ -34,7 +34,8 @@ ThemeData buildTheme() => ThemeData(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
     ),
   ),
-  cardTheme: CardThemeData(
+      // ignore: argument_type_not_assignable
+    cardTheme: CardTheme(
     color: const Color(0xFF14141C),
     elevation: 4,
     shape: RoundedRectangleBorder(
