@@ -176,7 +176,9 @@ class _HomeTabState extends State<HomeTab> {
       'bet_amount': placedAmount,
     };
 
-  Future<void> _openGame({bool triggerAutoBet = false}) async {
+  
+    }
+Future<void> _openGame({bool triggerAutoBet = false}) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
