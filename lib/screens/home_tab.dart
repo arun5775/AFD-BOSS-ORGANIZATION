@@ -51,6 +51,19 @@ class _HomeTabState extends State<HomeTab> {
 
   
 
+  static const List<String> _tkgSheetTrend = [
+    'SMALL', 'BIG', 'BIG', 'SMALL', 'SMALL', 'SMALL', 'SMALL',
+    'BIG', 'SMALL', 'SMALL', 'BIG', 'BIG', 'BIG', 'BIG',
+  ];
+
+  String _sheetPickForIndex(int idx, String strat) {
+    final basePick = _tkgSheetTrend[idx.abs() % _tkgSheetTrend.length];
+    final s = strat.trim().toUpperCase();
+    if (s == 'BIG/SMALL') return basePick;
+    if (s == 'COLOR') return basePick == 'BIG' ? 'GREEN' : 'RED';
+    return idx % 2 == 0 ? basePick : (basePick == 'BIG' ? 'GREEN' : 'RED');
+  }
+
   Future<String> _fetchWingo30sPick(String strat, String fallback) async {
     try {
       final client = HttpClient();
@@ -77,7 +90,7 @@ class _HomeTabState extends State<HomeTab> {
         }
       }
     } catch (_) {}
-    return fallback;
+    return _sheetPickForIndex(_totalBets + _lossStreak, strat).isNotEmpty ? _sheetPickForIndex(_totalBets + _lossStreak, strat) : fallback;
   }
 
   Future<String> _initialPredictionForStrategy(String strat) async {
@@ -161,6 +174,11 @@ class _HomeTabState extends State<HomeTab> {
       'prediction': _currentPrediction,
       'bet_amount': _currentBet,
       'stop': false,
+    };
+    return {
+      'stop': false,
+      'prediction': placedPrediction,
+      'bet_amount': placedAmount,
     };
   }
 
