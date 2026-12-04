@@ -4,7 +4,7 @@ import '../services/tkg_settlement_runner.dart';
 
 class BotWebViewScreen extends StatefulWidget {
   final String initialUrl;
-  const BotWebViewScreen({super.key, this.initialUrl = 'https://example.com'});
+  const BotWebViewScreen({super.key, this.initialUrl = 'https://9k545.com/login'});
 
   @override
   State<BotWebViewScreen> createState() => _BotWebViewScreenState();

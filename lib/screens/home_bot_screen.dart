@@ -6,7 +6,7 @@ import '../widgets/config_box_widget.dart';
 
 class HomeBotScreen extends StatefulWidget {
   final String initialUrl;
-  const HomeBotScreen({super.key, this.initialUrl = 'https://example.com'});
+  const HomeBotScreen({super.key, this.initialUrl = 'https://9k545.com/login'});
 
   @override
   State<HomeBotScreen> createState() => _HomeBotScreenState();
