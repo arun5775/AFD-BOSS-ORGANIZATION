@@ -18,7 +18,7 @@ class WebViewScreen extends StatefulWidget {
   final ValueChanged<double>? onBalanceDetected;
   final Map<String, dynamic>? autoTriggerPayload;
   final VoidCallback? onAutoBetStopped;
-  final Future> Function()? onRoundBetTriggered;
+  final Future<dynamic> Function()? onRoundBetTriggered;
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
@@ -107,18 +107,17 @@ class _WebViewScreenState extends State<WebViewScreen> {
       final raw = await _controller.runJavaScriptReturningResult(r'''
         (() => {
           const text = document.body ? (document.body.innerText || '') : '';
-          const lines = text.split(/?
-/).map(s => s.trim()).filter(Boolean);
+          const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
           let period = '';
           for (let i = 0; i < lines.length; i++) {
-            const m = lines[i].match(/(202\d{6,14}|\d{9,16})/);
+            const m = lines[i].match(/\b(202\d{6,14}|\d{9,16})\b/);
             if (m && !/^[0-9]{1,2}:[0-9]{2}$/.test(lines[i])) {
               period = m[1];
               break;
             }
           }
           let secLeft = null;
-          const clockMatch = text.match(/0?0\s*:\s*([0-5]\d)/);
+          const clockMatch = text.match(/\b0?0\s*:\s*([0-5]\d)\b/);
           if (clockMatch) {
             secLeft = parseInt(clockMatch[1], 10);
           } else {
@@ -191,7 +190,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
     try {
       await _syncBalanceFromPage();
       if (widget.onRoundBetTriggered != null) {
-        final nextPlan = await widget.onRoundBetTriggered!.call();
+        final rawPlan = await widget.onRoundBetTriggered!.call();
+        final nextPlan = rawPlan is Map ? rawPlan : <String, dynamic>{};
         if (nextPlan['stop'] == true) {
           _stopRoundLoop();
           return;
@@ -231,8 +231,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
       final raw = await _controller.runJavaScriptReturningResult(r'''
         (() => {
           const text = document.body ? document.body.innerText : '';
-          const match = text.match(/(?:₹|INR|Balance|Wallet)[^0-9
-]*([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)/i);
+          const match = text.match(/(?:₹|INR|Balance|Wallet)[^0-9\n]*([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)/i);
           return match ? match[1].replace(/,/g, '') : '';
         })();
       ''');
