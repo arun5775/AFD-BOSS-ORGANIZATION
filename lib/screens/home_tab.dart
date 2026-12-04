@@ -25,7 +25,7 @@ class _HomeTabState extends State<HomeTab> {
   bool _botRunning = false;
   int _stepIndex = 0;
   int _totalBets = 0;
-  int _lossStreak = 0;
+  final int _lossStreak = 0;
   double _balance = 0.0;
   String _currentPick = 'GREEN';
   String _lastStatus = 'IDLE • READY';
