@@ -25,7 +25,7 @@ class _HomeTabState extends State<HomeTab> {
   bool _botRunning = false;
   int _stepIndex = 0;
   int _totalBets = 0;
-  final int _lossStreak = 0;
+  int _lossStreak = 0;
   double _balance = 0.0;
   String _currentPick = 'GREEN';
   String _lastStatus = 'IDLE • READY';
@@ -113,7 +113,7 @@ class _HomeTabState extends State<HomeTab> {
     return _computePrediction(_totalBets + _lossStreak);
   }
 
-  Future<dynamic> _onRoundBetTriggered() async {
+  Future<Map<String, dynamic>> _onRoundBetTriggered() async {
     if (!_botRunning) return {'stop': true};
     _syncConfigFromInputs();
     final livePick = await _fetchLiveWingo30sPick();
