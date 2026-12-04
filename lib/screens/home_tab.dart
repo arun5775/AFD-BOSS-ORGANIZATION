@@ -25,7 +25,7 @@ class _HomeTabState extends State<HomeTab> {
   bool _botRunning = false;
   int _stepIndex = 0;
   int _totalBets = 0;
-  final int _lossStreak = 0;
+  int _lossStreak = 0;
   double _balance = 0.0;
   String _currentPick = 'GREEN';
   String _lastStatus = 'IDLE • READY';
@@ -81,7 +81,7 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   void _syncConfigFromInputs() {
-    _baseStake = (double.tryParse(_stakeCtrl.text.trim()) ?? _baseStake).clamp(1, 100000);
+    _baseStake = (double.tryParse(_stakeCtrl.text.trim()) ?? _baseStake).clamp(1.0, 100000.0);
     _multiplier = (double.tryParse(_multCtrl.text.trim()) ?? _multiplier).clamp(1.0, 20.0);
     _maxSteps = (int.tryParse(_stepsCtrl.text.trim()) ?? _maxSteps).clamp(1, 20);
     _currentPick = _computePrediction(_totalBets + _lossStreak);
@@ -113,7 +113,7 @@ class _HomeTabState extends State<HomeTab> {
     return _computePrediction(_totalBets + _lossStreak);
   }
 
-  Future<Map<String, dynamic>> _onRoundBetTriggered() async {
+  Future> _onRoundBetTriggered() async {
     if (!_botRunning) return {'stop': true};
     _syncConfigFromInputs();
     final livePick = await _fetchLiveWingo30sPick();
@@ -123,14 +123,17 @@ class _HomeTabState extends State<HomeTab> {
       setState(() {
         _currentPick = livePick;
         _totalBets += 1;
+        _lossStreak = nextStep == 0 ? 0 : nextStep;
         _stepIndex = nextStep;
         _lastStatus = 'LIVE PICK $livePick • ₹${stake.toStringAsFixed(0)}';
       });
     }
     return {
       'duration': _interval,
+      'intervalKey': _interval.contains('1 Min') ? 'wingo1min' : 'wingo30sec',
       'prediction': livePick,
       'bet_amount': stake,
+      'lockMarketDuringRun': _lockMarketDuringRun,
     };
   }
 
@@ -152,6 +155,7 @@ class _HomeTabState extends State<HomeTab> {
     setState(() {
       _botRunning = false;
       _stepIndex = 0;
+      _lossStreak = 0;
       _lastStatus = 'STOPPED';
     });
   }
@@ -165,8 +169,10 @@ class _HomeTabState extends State<HomeTab> {
           autoTriggerPayload: triggerAuto
               ? {
                   'duration': _interval,
+                  'intervalKey': _interval.contains('1 Min') ? 'wingo1min' : 'wingo30sec',
                   'prediction': _currentPick,
                   'bet_amount': _currentStake,
+                  'lockMarketDuringRun': _lockMarketDuringRun,
                 }
               : null,
           onRoundBetTriggered: triggerAuto ? _onRoundBetTriggered : null,
@@ -187,9 +193,13 @@ class _HomeTabState extends State<HomeTab> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF14131A),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF272533)),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1A1826), Color(0xFF121118)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFF2D2A3E)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,19 +207,77 @@ class _HomeTabState extends State<HomeTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Config Box',
-                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.bolt,
+                        size: 18,
+                        color: _botRunning ? const Color(0xFFA3E635) : const Color(0xFF9CA3AF),
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'LIVE ENGINE STATUS',
+                        style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                    ],
                   ),
-                  Text(
-                    _botRunning ? 'RUNNING' : 'STANDBY',
-                    style: TextStyle(
-                      color: _botRunning ? const Color(0xFF4ADE80) : const Color(0xFF9CA3AF),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _botRunning
+                          ? const Color(0xFF4ADE80).withValues(alpha: 0.14)
+                          : const Color(0xFF374151).withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      _botRunning ? 'RUNNING' : 'STANDBY',
+                      style: TextStyle(
+                        color: _botRunning ? const Color(0xFF4ADE80) : const Color(0xFFD1D5DB),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _metricTile('WALLET', '₹${_balance.toStringAsFixed(2)}', const Color(0xFF38BDF8)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _metricTile('NEXT PICK', _currentPick, const Color(0xFFA3E635)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _metricTile('STAKE', '₹${_currentStake.toStringAsFixed(0)}', Colors.white),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _lastStatus,
+                style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF14131A),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFF272533)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Config Box',
+                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
               const Text('Interval', style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 12)),
@@ -222,7 +290,10 @@ class _HomeTabState extends State<HomeTab> {
                   filled: true,
                   fillColor: const Color(0xFF1D1B26),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
                 items: const [
                   DropdownMenuItem(value: 'WinGo 30s', child: Text('WinGo 30s')),
@@ -243,7 +314,10 @@ class _HomeTabState extends State<HomeTab> {
                   filled: true,
                   fillColor: const Color(0xFF1D1B26),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
                 items: const [
                   DropdownMenuItem(value: 'MIXED', child: Text('MIXED (Color + Big/Small)')),
@@ -269,26 +343,17 @@ class _HomeTabState extends State<HomeTab> {
                   Expanded(child: _numField('Max Steps', _stepsCtrl, (_) => _syncConfigFromInputs())),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Lock Market During Run', style: TextStyle(color: Colors.white, fontSize: 14)),
+                subtitle: const Text(
+                  'Keep selected interval locked while engine runs',
+                  style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 11),
+                ),
                 value: _lockMarketDuringRun,
                 activeTrackColor: const Color(0xFF8B5CF6),
                 onChanged: (v) => setState(() => _lockMarketDuringRun = v),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1B1924),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'Next Pick: $_currentPick • Stake ₹${_currentStake.toStringAsFixed(0)} • $_lastStatus',
-                  style: const TextStyle(color: Color(0xFFE5E7EB), fontSize: 12),
-                ),
               ),
             ],
           ),
@@ -297,26 +362,33 @@ class _HomeTabState extends State<HomeTab> {
         Row(
           children: [
             Expanded(
-              child: ElevatedButton(
+              child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF262430),
-                  foregroundColor: Colors.white,
+                  backgroundColor: const Color(0xFFA3E635),
+                  foregroundColor: const Color(0xFF061018),
                   padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 onPressed: () => _startAutoEngine(openWebView: true),
-                child: const Text('Start Bot'),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('Start Bot', style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: ElevatedButton(
+              child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF1D1B26),
-                  foregroundColor: const Color(0xFFD1D5DB),
+                  foregroundColor: const Color(0xFFF87171),
                   padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: Color(0xFF332F45)),
+                  ),
                 ),
                 onPressed: _stopAutoEngine,
-                child: const Text('Stop Bot'),
+                icon: const Icon(Icons.stop_rounded),
+                label: const Text('Stop Bot', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
           ],
@@ -324,9 +396,10 @@ class _HomeTabState extends State<HomeTab> {
         const SizedBox(height: 10),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFFA3E635),
-            side: const BorderSide(color: Color(0xFF2E2B3D)),
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            foregroundColor: const Color(0xFF38BDF8),
+            side: const BorderSide(color: Color(0xFF272533)),
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           onPressed: () => _openGameWebView(triggerAuto: _botRunning),
           icon: const Icon(Icons.open_in_browser),
@@ -336,24 +409,54 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
+  Widget _metricTile(String label, String value, Color accent) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E0D14),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF232130)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 10, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: accent, fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _numField(String label, TextEditingController ctrl, ValueChanged<String> onChanged) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 11)),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         TextField(
           controller: ctrl,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: const TextStyle(color: Colors.white, fontSize: 13),
+          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
           onChanged: onChanged,
           decoration: InputDecoration(
             isDense: true,
             filled: true,
             fillColor: const Color(0xFF1D1B26),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF4B5563))),
-            focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF8B5CF6))),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFF2E2B3F)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFF8B5CF6)),
+            ),
           ),
         ),
       ],
@@ -379,6 +482,7 @@ class _HomeTabState extends State<HomeTab> {
             backgroundColor: const Color(0xFF262430),
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           onPressed: () => _openGameWebView(triggerAuto: false),
           icon: const Icon(Icons.explore),
@@ -398,24 +502,22 @@ class _HomeTabState extends State<HomeTab> {
           '30-second prediction-இல் என்ன காட்டுகிறதோ (Colour, Big/Small, Mixed) அதைப் பார்த்து கீழே உள்ள பட்டனைத் தட்டி நேரடியாக bet அனுப்பலாம்.\nCurrent Predicted Pick: $_currentPick • Stake: ₹${_currentStake.toStringAsFixed(0)}',
         ),
         const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFA3E635)),
-                onPressed: () async {
-                  final live = await _fetchLiveWingo30sPick();
-                  if (mounted) {
-                    setState(() {
-                      _currentPick = live;
-                      _lastStatus = '30s PREDICTION: $live';
-                    });
-                  }
-                },
-                child: const Text('Refresh 30s Prediction'),
-              ),
-            ),
-          ],
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFFA3E635),
+            side: const BorderSide(color: Color(0xFF2E2B3D)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onPressed: () async {
+            final live = await _fetchLiveWingo30sPick();
+            if (mounted) {
+              setState(() {
+                _currentPick = live;
+                _lastStatus = '30s PREDICTION: $live';
+              });
+            }
+          },
+          child: const Text('Refresh 30s Prediction'),
         ),
         const SizedBox(height: 12),
         GridView.count(
@@ -431,6 +533,7 @@ class _HomeTabState extends State<HomeTab> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: isSelected ? const Color(0xFFA3E635) : const Color(0xFF1D1B26),
                 foregroundColor: isSelected ? const Color(0xFF061018) : Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () async {
                 setState(() {
@@ -453,7 +556,7 @@ class _HomeTabState extends State<HomeTab> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: const Color(0xFF14131A),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF272533)),
       ),
       child: Column(
