@@ -274,7 +274,7 @@ class _HomeTabState extends State<HomeTab> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Lock Market During Run', style: TextStyle(color: Colors.white, fontSize: 14)),
                 value: _lockMarketDuringRun,
-                activeColor: const Color(0xFF8B5CF6),
+                activeTrackColor: const Color(0xFF8B5CF6),
                 onChanged: (v) => setState(() => _lockMarketDuringRun = v),
               ),
               const SizedBox(height: 8),
