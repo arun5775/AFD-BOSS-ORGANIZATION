@@ -18,7 +18,7 @@ class WebViewScreen extends StatefulWidget {
   final ValueChanged<double>? onBalanceDetected;
   final Map<String, dynamic>? autoTriggerPayload;
   final VoidCallback? onAutoBetStopped;
-  final Future<dynamic> Function()? onRoundBetTriggered;
+  final Future<Map<String, dynamic>> Function()? onRoundBetTriggered;
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
@@ -102,7 +102,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
     widget.onAutoBetStopped?.call();
   }
 
-  Future> _readGameStateFromPage() async {
+  Future<Map<String, dynamic>> _readGameStateFromPage() async {
     try {
       final raw = await _controller.runJavaScriptReturningResult(r'''
         (() => {
@@ -190,8 +190,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
     try {
       await _syncBalanceFromPage();
       if (widget.onRoundBetTriggered != null) {
-        final rawPlan = await widget.onRoundBetTriggered!.call();
-        final nextPlan = rawPlan is Map ? rawPlan : <String, dynamic>{};
+        final nextPlan = await widget.onRoundBetTriggered!.call();
         if (nextPlan['stop'] == true) {
           _stopRoundLoop();
           return;
