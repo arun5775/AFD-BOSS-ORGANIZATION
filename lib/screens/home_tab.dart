@@ -16,7 +16,7 @@ class _HomeTabState extends State<HomeTab> {
 
   int _navIndex = 0;
   String _interval = 'WinGo 30s';
-  String _modeType = 'MIXED'; // MIXED | COLOR | BIG/SMALL
+  String _modeType = 'MIXED';
   double _baseStake = 10.0;
   double _multiplier = 2.0;
   int _maxSteps = 5;
