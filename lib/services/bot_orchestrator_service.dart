@@ -19,7 +19,7 @@ class BotOrchestratorService {
   StreamSubscription<void>? _endSub;
 
   bool _isRunning = false;
-  int _lossStreak = 0;
+  final int _lossStreak = 0;
   double _sessionPnl = 0.0;
   String _lastStopReason = 'IDLE';
   final List<String> _history = [];
