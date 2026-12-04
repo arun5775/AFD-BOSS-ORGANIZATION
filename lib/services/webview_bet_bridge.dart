@@ -44,7 +44,7 @@ class WebViewBetBridge {
       const disabled = !!(el.disabled || el.getAttribute('aria-disabled') === 'true');
       return r.width > 4 && r.height > 4 && s.display !== 'none' && s.visibility !== 'hidden' && !disabled;
     };
-    const norm = (el) => ((el.innerText || el.textContent || '')).replace(/\s+/g, ' ').trim().toUpperCase();
+    const norm = (el) => ((el.innerText || el.textContent || '')).replace(/\\s+/g, ' ').trim().toUpperCase();
     const tap = (el) => {
       if (!el) return false;
       try { el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }); } catch (_) {}
@@ -105,7 +105,7 @@ class WebViewBetBridge {
         }
       }
       const multBtns = Array.from(d.querySelectorAll('button, [role="button"], div, span')).filter(visible);
-      const exactAmtBtn = multBtns.find((el) => norm(el).replace(/^[₹RS.\s]+/, '') === amountStr);
+      const exactAmtBtn = multBtns.find((el) => norm(el).replace(/^[₹RS.\\s]+/, '') === amountStr);
       if (exactAmtBtn) tap(exactAmtBtn);
     }
 
