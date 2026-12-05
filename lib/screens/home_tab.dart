@@ -225,8 +225,8 @@ class _HomeTabState extends State<HomeTab> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: _botRunning
-                          ? const Color(0xFF4ADE80).withValues(alpha: 0.14)
-                          : const Color(0xFF374151).withValues(alpha: 0.35),
+                          ? const Color(0xFF4ADE80).withOpacity((0.14).clamp(0.0, 1.0))
+                          : const Color(0xFF374151).withOpacity((0.35).clamp(0.0, 1.0)),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(

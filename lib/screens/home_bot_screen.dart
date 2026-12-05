@@ -285,7 +285,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
         border: Border.all(color: border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00E5FF).withValues(alpha: 0.05),
+            color: const Color(0xFF00E5FF).withOpacity((0.05).clamp(0.0, 1.0)),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -314,7 +314,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF39FF14).withValues(alpha: 0.28),
+              color: const Color(0xFF39FF14).withOpacity((0.28).clamp(0.0, 1.0)),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -436,7 +436,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           decoration: BoxDecoration(
             color: active
-                ? const Color(0xFF8CFF1A).withValues(alpha: 0.14)
+                ? const Color(0xFF8CFF1A).withOpacity((0.14).clamp(0.0, 1.0))
                 : const Color(0xFF070E1A),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
@@ -552,7 +552,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFF081224),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.4)),
+                  border: Border.all(color: const Color(0xFF00E5FF).withOpacity((0.4).clamp(0.0, 1.0))),
                 ),
                 child: const Text(
                   'NEURAL ARENA',
@@ -935,7 +935,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
                 onPressed: () async {
                   await Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const PredictionPanel()),
+                    MaterialPageRoute(builder: (_) => const PredictionPanel(onPredictionComplete: (_) {})),
                   );
                 },
                 icon: const Icon(Icons.auto_graph, color: Color(0xFF00E5FF)),
