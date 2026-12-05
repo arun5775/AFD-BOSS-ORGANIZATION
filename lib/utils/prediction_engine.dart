@@ -21,33 +21,49 @@ class PredictionEngine {
     required BotConfigModel config,
     required List<String> recentOutcomes,
     required int lossStreak,
+    String strategy = 'MIXED',
   }) {
-    final clampedStep = lossStreak.clamp(0, config.maxSteps - 1);
+    final maxIdx = (config.maxSteps - 1).clamp(0, 20);
+    final clampedStep = lossStreak.clamp(0, maxIdx);
     double stake = config.baseStake;
     for (int i = 0; i < clampedStep; i++) {
       stake *= config.multiplier;
     }
 
-    String nextOption = 'BIG';
+    final mode = strategy.trim().toUpperCase();
+    final lastRaw = recentOutcomes.isNotEmpty
+        ? recentOutcomes.last.trim().toUpperCase()
+        : '';
+
+    String baseDirection = 'BIG';
     String reason = 'Default initial signal';
 
-    if (recentOutcomes.isNotEmpty) {
-      final last = recentOutcomes.last.toUpperCase();
+    if (lastRaw.isNotEmpty) {
+      final isSmall = lastRaw == 'SMALL' || lastRaw == 'RED';
       if (lossStreak > 0) {
-        nextOption = (last == 'BIG') ? 'SMALL' : 'BIG';
+        baseDirection = isSmall ? 'BIG' : 'SMALL';
         reason = 'Recovery flip after $lossStreak loss(es)';
       } else {
-        nextOption = (last == 'BIG' || last == 'SMALL') ? last : 'BIG';
-        reason = 'Trend follow from last outcome ($last)';
+        baseDirection = isSmall ? 'SMALL' : 'BIG';
+        reason = 'Trend follow from last outcome ($lastRaw)';
       }
+    }
+
+    String option = baseDirection;
+    if (mode == 'COLOR') {
+      option = baseDirection == 'BIG' ? 'GREEN' : 'RED';
+    } else if (mode == 'MIXED') {
+      option = (recentOutcomes.length + lossStreak) % 2 == 0
+          ? baseDirection
+          : (baseDirection == 'BIG' ? 'GREEN' : 'RED');
     }
 
     return PredictionSignal(
       intervalKey: config.intervalKey,
-      option: nextOption,
+      option: option,
       stakeAmount: double.parse(stake.toStringAsFixed(2)),
       stepIndex: clampedStep + 1,
-      reason: reason,
+      reason: '$reason [$mode]',
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'screens/home_bot_screen.dart';
+import 'core/router.dart';
+import 'screens/main_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +16,8 @@ class TkgFuturisticApp extends StatelessWidget {
       title: 'TKG Futuristic V5',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true),
-      home: const HomeBotScreen(),
+      routes: appRoutes,
+      home: const MainScreen(),
     );
   }
 }
