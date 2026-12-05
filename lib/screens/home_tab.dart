@@ -113,7 +113,7 @@ class _HomeTabState extends State<HomeTab> {
     return _computePrediction(_totalBets + _lossStreak);
   }
 
-  Future> _onRoundBetTriggered() async {
+  Future<Map<String, dynamic>> _onRoundBetTriggered() async {
     if (!_botRunning) return {'stop': true};
     _syncConfigFromInputs();
     final livePick = await _fetchLiveWingo30sPick();
