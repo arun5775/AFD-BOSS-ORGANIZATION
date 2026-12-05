@@ -33,8 +33,9 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
 
   String _strategyMode = 'MIXED';
   bool _isRunning = false;
-  String _status = 'IDLE';
-  String _livePick = 'GREEN';
+  bool _panelExpanded = true;
+  String _status = 'IDLE • READY';
+  String _livePick = 'BIG';
   double _currentStake = 10.0;
   int _stepIndex = 0;
   double _sessionPnl = 0.0;
@@ -75,7 +76,9 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
       onStatusChange: (statusText, running) {
         if (!mounted) return;
         setState(() {
-          _status = statusText;
+          if (!statusText.startsWith('DOM:')) {
+            _status = statusText;
+          }
           _isRunning = running;
           _sessionPnl = _runner.botController.sessionPnl;
         });
@@ -148,6 +151,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
       _livePick = pick;
       _currentStake = stake;
       _isRunning = true;
+      _panelExpanded = false;
       _status = 'CLICKING $pick ₹${stake.toStringAsFixed(0)}...';
     });
 
@@ -168,7 +172,8 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
     if (mounted) {
       setState(() {
         _isRunning = false;
-        _status = 'USER_STOP';
+        _panelExpanded = true;
+        _status = 'STOPPED';
       });
     }
   }
@@ -200,6 +205,33 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
     super.dispose();
   }
 
+  Widget _metricTile(String label, String value, Color accent) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E0D14),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF232130)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 10, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: accent, fontSize: 13, fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -208,10 +240,18 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
         backgroundColor: const Color(0xFF0D0C10),
         elevation: 0,
         title: const Text(
-          'TKG Futuristic V5',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          'TKG FUTURISTIC V5',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.6),
         ),
         actions: [
+          IconButton(
+            tooltip: _panelExpanded ? 'Compact View' : 'Expand Config',
+            onPressed: () => setState(() => _panelExpanded = !_panelExpanded),
+            icon: Icon(
+              _panelExpanded ? Icons.unfold_less : Icons.unfold_more,
+              color: const Color(0xFFA78BFA),
+            ),
+          ),
           IconButton(
             tooltip: 'Prediction Panel',
             onPressed: _openPredictionPanel,
@@ -219,7 +259,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
           ),
           Container(
             margin: const EdgeInsets.only(right: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: _isRunning
@@ -241,37 +281,54 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
       body: Column(
         children: [
           Container(
-            margin: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+            margin: const EdgeInsets.fromLTRB(10, 4, 10, 6),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFF15141C),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1A1826), Color(0xFF121118)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF2A2738)),
+              border: Border.all(color: const Color(0xFF2D2A3E)),
             ),
             child: Column(
               children: [
-                ConfigBoxWidget(
-                  initial: _config,
-                  onChanged: (v) => setState(() {
-                    _config = v;
-                    _currentStake = _computeStake();
-                  }),
+                Row(
+                  children: [
+                    Expanded(child: _metricTile('PICK', _livePick, const Color(0xFFA3E635))),
+                    const SizedBox(width: 6),
+                    Expanded(child: _metricTile('STAKE', '₹${_currentStake.toStringAsFixed(0)}', Colors.white)),
+                    const SizedBox(width: 6),
+                    Expanded(child: _metricTile('PNL', _sessionPnl.toStringAsFixed(1), const Color(0xFF38BDF8))),
+                  ],
                 ),
+                if (_panelExpanded) ...[
+                  const SizedBox(height: 8),
+                  ConfigBoxWidget(
+                    initial: _config,
+                    onChanged: (v) => setState(() {
+                      _config = v;
+                      _currentStake = _computeStake();
+                    }),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(
+                    SizedBox(
+                      width: 118,
                       child: DropdownButtonFormField<String>(
                         value: _strategyMode,
                         dropdownColor: const Color(0xFF1D1B26),
-                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
                         decoration: InputDecoration(
                           isDense: true,
-                          labelText: 'Mode',
-                          labelStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 11),
+                          labelText: 'Strategy',
+                          labelStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 10),
                           filled: true,
                           fillColor: const Color(0xFF1D1B26),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                             borderSide: BorderSide.none,
@@ -294,58 +351,31 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      flex: 2,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0E0D14),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFF232130)),
-                        ),
-                        child: Text(
-                          'Pick: $_livePick • Stake: ₹${_currentStake.toStringAsFixed(0)} • PnL: ${_sessionPnl.toStringAsFixed(1)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFFA3E635),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
                       child: Text(
-                        'Status: $_status',
+                        _status,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w600),
+                        style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                     ),
-                    const SizedBox(width: 8),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFA3E635),
                         foregroundColor: const Color(0xFF061018),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
                       onPressed: _isRunning ? null : _start,
-                      child: const Text('Start Bot', style: TextStyle(fontWeight: FontWeight.w800)),
+                      child: const Text('Start Bot', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                     ),
                     const SizedBox(width: 6),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF242130),
                         foregroundColor: const Color(0xFFF87171),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
                       onPressed: _isRunning ? _stop : null,
-                      child: const Text('Stop Bot', style: TextStyle(fontWeight: FontWeight.w700)),
+                      child: const Text('Stop Bot', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                     ),
                   ],
                 ),
