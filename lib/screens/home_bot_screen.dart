@@ -50,7 +50,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
   String _liveSignal = 'STANDBY';
   String _periodLabel = '----';
   int _secLeft = 13;
-  double _walletBalance = 100.0;
+  final double _walletBalance = 100.0;
   double _currentBet = 100.0;
   double _totalProfit = 0.0;
   int _wins = 0;
@@ -935,7 +935,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
                 onPressed: () async {
                   await Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const PredictionPanel(onPredictionComplete: (_) {})),
+                    MaterialPageRoute(builder: (_) => PredictionPanel(onPredictionComplete: (_) {})),
                   );
                 },
                 icon: const Icon(Icons.auto_graph, color: Color(0xFF00E5FF)),
