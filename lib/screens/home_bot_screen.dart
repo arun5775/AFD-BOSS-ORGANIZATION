@@ -8,7 +8,10 @@ import '../services/tkg_settlement_runner.dart';
 import '../services/webview_dom_helper.dart';
 import '../widgets/config_box_widget.dart';
 import 'prediction_panel.dart';
+import '../widgets/marked_status_stats_section.dart';
+import '../widgets/marked_profile_config_section.dart';
 
+import '../widgets/marked_history_section.dart';
 class HomeBotScreen extends StatefulWidget {
   final String initialUrl;
   const HomeBotScreen({super.key, this.initialUrl = 'https://9k545.com/login'});
@@ -22,7 +25,61 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
   late final TkgSettlementRunner _runner;
 
   static const String _betClickerB64 =
-      'Cihhc3luYyAoKSA9PiB7CiAgY29uc3QgdGFyZ2V0ID0gX19UQVJHRVRfSlNPTl9fOwogIGNvbnN0IGFtdFN0ciA9IF9fQU1UX0pTT05fXzsKICBjb25zdCB3YWl0ID0gKG1zKSA9PiBuZXcgUHJvbWlzZShyID0+IHNldFRpbWVvdXQociwgbXMpKTsKICBjb25zdCB2aXNpYmxlID0gKGVsKSA9PiB7CiAgICBpZiAoIWVsKSByZXR1cm4gZmFsc2U7CiAgICBjb25zdCByID0gZWwuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCk7CiAgICBjb25zdCBzID0gd2luZG93LmdldENvbXB1dGVkU3R5bGUoZWwpOwogICAgY29uc3QgZGlzYWJsZWQgPSAhIShlbC5kaXNhYmxlZCB8fCBlbC5nZXRBdHRyaWJ1dGUoJ2FyaWEtZGlzYWJsZWQnKSA9PT0gJ3RydWUnKTsKICAgIHJldHVybiByLndpZHRoID4gNCAmJiByLmhlaWdodCA+IDQgJiYgcy5kaXNwbGF5ICE9PSAnbm9uZScgJiYgcy52aXNpYmlsaXR5ICE9PSAnaGlkZGVuJyAmJiAhZGlzYWJsZWQ7CiAgfTsKICBjb25zdCB0YXAgPSAoZWwpID0+IHsKICAgIGlmICghZWwpIHJldHVybiBmYWxzZTsKICAgIHRyeSB7IGVsLnNjcm9sbEludG9WaWV3KHsgYmVoYXZpb3I6ICdpbnN0YW50JywgYmxvY2s6ICdjZW50ZXInLCBpbmxpbmU6ICdjZW50ZXInIH0pOyB9IGNhdGNoIChfKSB7fQogICAgY29uc3QgciA9IGVsLmdldEJvdW5kaW5nQ2xpZW50UmVjdCgpOwogICAgY29uc3QgY3ggPSByLmxlZnQgKyByLndpZHRoIC8gMjsKICAgIGNvbnN0IGN5ID0gci50b3AgKyByLmhlaWdodCAvIDI7CiAgICBmb3IgKGNvbnN0IGV2IG9mIFsncG9pbnRlcmRvd24nLCAnbW91c2Vkb3duJywgJ21vdXNldXAnLCAnY2xpY2snXSkgewogICAgICB0cnkgewogICAgICAgIGVsLmRpc3BhdGNoRXZlbnQobmV3IE1vdXNlRXZlbnQoZXYsIHsKICAgICAgICAgIGJ1YmJsZXM6IHRydWUsIGNhbmNlbGFibGU6IHRydWUsIHZpZXc6IHdpbmRvdywgY2xpZW50WDogY3gsIGNsaWVudFk6IGN5CiAgICAgICAgfSkpOwogICAgICB9IGNhdGNoIChfKSB7fQogICAgfQogICAgdHJ5IHsgZWwuY2xpY2soKTsgfSBjYXRjaCAoXykge30KICAgIHJldHVybiB0cnVlOwogIH07CiAgY29uc3QgZG9jcyA9ICgpID0+IHsKICAgIGNvbnN0IGxpc3QgPSBbZG9jdW1lbnRdOwogICAgZm9yIChjb25zdCBmIG9mIEFycmF5LmZyb20oZG9jdW1lbnQucXVlcnlTZWxlY3RvckFsbCgnaWZyYW1lJykpKSB7CiAgICAgIHRyeSB7IGlmIChmLmNvbnRlbnREb2N1bWVudCkgbGlzdC5wdXNoKGYuY29udGVudERvY3VtZW50KTsgfSBjYXRjaCAoXykge30KICAgIH0KICAgIHJldHVybiBsaXN0OwogIH07CiAgY29uc3Qgbm9ybSA9IChlbCkgPT4gKChlbC5pbm5lclRleHQgfHwgZWwudGV4dENvbnRlbnQgfHwgJycpKS5yZXBsYWNlKC9ccysvZywgJyAnKS50cmltKCkudG9VcHBlckNhc2UoKTsKCiAgbGV0IHBpY2tlZERvYyA9IG51bGw7CiAgbGV0IHBpY2tlZCA9IGZhbHNlOwogIGZvciAoY29uc3QgZCBvZiBkb2NzKCkpIHsKICAgIGNvbnN0IGNhbmRzID0gQXJyYXkuZnJvbShkLnF1ZXJ5U2VsZWN0b3JBbGwoJ2J1dHRvbiwgZGl2LCBzcGFuLCBhLCBwLCBsaSwgbGFiZWwnKSkuZmlsdGVyKHZpc2libGUpOwogICAgY29uc3QgbWF0Y2hlcyA9IGNhbmRzLmZpbHRlcihlbCA9PiB7CiAgICAgIGNvbnN0IHQgPSBub3JtKGVsKTsKICAgICAgcmV0dXJuIHQgPT09IHRhcmdldCB8fCB0LnN0YXJ0c1dpdGgodGFyZ2V0ICsgJyAnKSB8fCB0LmVuZHNXaXRoKCcgJyArIHRhcmdldCkgfHwgdC5pbmNsdWRlcygnU0VMRUNUICcgKyB0YXJnZXQpOwogICAgfSk7CiAgICBpZiAobWF0Y2hlcy5sZW5ndGggPiAwKSB7CiAgICAgIG1hdGNoZXMuc29ydCgoYSwgYikgPT4gKGEuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCkud2lkdGggKiBhLmdldEJvdW5kaW5nQ2xpZW50UmVjdCgpLmhlaWdodCkgLSAoYi5nZXRCb3VuZGluZ0NsaWVudFJlY3QoKS53aWR0aCAqIGIuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCkuaGVpZ2h0KSk7CiAgICAgIGlmICh0YXAobWF0Y2hlc1swXSkpIHsKICAgICAgICBwaWNrZWQgPSB0cnVlOwogICAgICAgIHBpY2tlZERvYyA9IGQ7CiAgICAgICAgYnJlYWs7CiAgICAgIH0KICAgIH0KICB9CiAgaWYgKCFwaWNrZWQpIHJldHVybiAnTk9fTUFUQ0gnOwogIGF3YWl0IHdhaXQoMzUwKTsKCiAgY29uc3Qgc2NhbkRvY3MgPSBwaWNrZWREb2MgPyBbcGlja2VkRG9jLCAuLi5kb2NzKCkuZmlsdGVyKHggPT4geCAhPT0gcGlja2VkRG9jKV0gOiBkb2NzKCk7CiAgZm9yIChjb25zdCBkIG9mIHNjYW5Eb2NzKSB7CiAgICBmb3IgKGNvbnN0IGlucCBvZiBkLnF1ZXJ5U2VsZWN0b3JBbGwoJ2lucHV0JykpIHsKICAgICAgaWYgKCF2aXNpYmxlKGlucCkpIGNvbnRpbnVlOwogICAgICBpZiAoaW5wLnR5cGUgPT09ICdudW1iZXInIHx8IGlucC50eXBlID09PSAndGV4dCcgfHwgaW5wLmlucHV0TW9kZSA9PT0gJ251bWVyaWMnIHx8IGlucC5wYXR0ZXJuID09PSAnWzAtOV0qJykgewogICAgICAgIGNvbnN0IHNldHRlciA9IE9iamVjdC5nZXRPd25Qcm9wZXJ0eURlc2NyaXB0b3Iod2luZG93LkhUTUxJbnB1dEVsZW1lbnQucHJvdG90eXBlLCAndmFsdWUnKT8uc2V0OwogICAgICAgIGlmIChzZXR0ZXIpIHNldHRlci5jYWxsKGlucCwgYW10U3RyKTsgZWxzZSBpbnAudmFsdWUgPSBhbXRTdHI7CiAgICAgICAgaW5wLmRpc3BhdGNoRXZlbnQobmV3IEV2ZW50KCdpbnB1dCcsIHsgYnViYmxlczogdHJ1ZSB9KSk7CiAgICAgICAgaW5wLmRpc3BhdGNoRXZlbnQobmV3IEV2ZW50KCdjaGFuZ2UnLCB7IGJ1YmJsZXM6IHRydWUgfSkpOwogICAgICB9CiAgICB9CiAgICBjb25zdCBtb2RhbEVscyA9IEFycmF5LmZyb20oZC5xdWVyeVNlbGVjdG9yQWxsKCdidXR0b24sIGRpdiwgc3BhbiwgYScpKS5maWx0ZXIodmlzaWJsZSk7CiAgICBjb25zdCBhbXRCdG4gPSBtb2RhbEVscy5maW5kKGVsID0+IG5vcm0oZWwpLnJlcGxhY2UoL15b4oK5UlMuXHNdKy8sICcnKSA9PT0gYW10U3RyKTsKICAgIGlmIChhbXRCdG4pIHRhcChhbXRCdG4pOwogIH0KICBhd2FpdCB3YWl0KDMwMCk7CgogIGZvciAoY29uc3QgZCBvZiBzY2FuRG9jcykgewogICAgY29uc3QgYnRucyA9IEFycmF5LmZyb20oZC5xdWVyeVNlbGVjdG9yQWxsKCdidXR0b24sIGRpdiwgc3BhbiwgYScpKS5maWx0ZXIodmlzaWJsZSk7CiAgICBjb25zdCBzdWJtaXRCdG4gPSBidG5zLmZpbmQoZWwgPT4gewogICAgICBjb25zdCB0ID0gbm9ybShlbCk7CiAgICAgIGNvbnN0IHIgPSBlbC5nZXRCb3VuZGluZ0NsaWVudFJlY3QoKTsKICAgICAgcmV0dXJuIChyLndpZHRoICogci5oZWlnaHQpIDwgNTAwMDAgJiYgKAogICAgICAgIHQuc3RhcnRzV2l0aCgnVE9UQUwgQU1PVU5UJykgfHwgdC5pbmNsdWRlcygnQ09ORklSTScpIHx8IHQuaW5jbHVkZXMoJ1BMQUNFIEJFVCcpIHx8CiAgICAgICAgdC5pbmNsdWRlcygnU1VCTUlUJykgfHwgdCA9PT0gJ0JFVCcgfHwgdCA9PT0gJ0JFVCBOT1cnIHx8IHQuaW5jbHVkZXMoJ0JVWScpCiAgICAgICk7CiAgICB9KTsKICAgIGlmIChzdWJtaXRCdG4gJiYgdGFwKHN1Ym1pdEJ0bikpIHJldHVybiAnQ0xJQ0tFRF9DT05GSVJNJzsKICB9CiAgcmV0dXJuICdDTElDS0VEX1BJQ0snOwp9KSgpOwo=';
+      'KGFzeW5jICgpID0+IHsKICBjb25zdCB0YXJnZXQgPSBfX1RBUkdFVF9KU09OX187CiAgY29uc3QgYW10U3RyID0gX19BTVRf'
+      'SlNPTl9fOwogIGNvbnN0IHdhaXQgPSAobXMpID0+IG5ldyBQcm9taXNlKHIgPT4gc2V0VGltZW91dChyLCBtcykpOwogIGNv'
+      'bnN0IHZpc2libGUgPSAoZWwpID0+IHsKICAgIGlmICghZWwpIHJldHVybiBmYWxzZTsKICAgIGNvbnN0IHIgPSBlbC5nZXRC'
+      'b3VuZGluZ0NsaWVudFJlY3QoKTsKICAgIGNvbnN0IHMgPSB3aW5kb3cuZ2V0Q29tcHV0ZWRTdHlsZShlbCk7CiAgICBjb25z'
+      'dCBkaXNhYmxlZCA9ICEhKGVsLmRpc2FibGVkIHx8IGVsLmdldEF0dHJpYnV0ZSgnYXJpYS1kaXNhYmxlZCcpID09PSAndHJ1'
+      'ZScpOwogICAgcmV0dXJuIHIud2lkdGggPiA0ICYmIHIuaGVpZ2h0ID4gNCAmJiBzLmRpc3BsYXkgIT09ICdub25lJyAmJiBz'
+      'LnZpc2liaWxpdHkgIT09ICdoaWRkZW4nICYmICFkaXNhYmxlZDsKICB9OwogIGNvbnN0IHNldElucHV0VmFsID0gKGlucCwg'
+      'dmFsKSA9PiB7CiAgICBjb25zdCBzZXR0ZXIgPSBPYmplY3QuZ2V0T3duUHJvcGVydHlEZXNjcmlwdG9yKHdpbmRvdy5IVE1M'
+      'SW5wdXRFbGVtZW50LnByb3RvdHlwZSwgJ3ZhbHVlJyk/LnNldDsKICAgIGlmIChzZXR0ZXIpIHNldHRlci5jYWxsKGlucCwg'
+      'U3RyaW5nKHZhbCkpOyBlbHNlIGlucC52YWx1ZSA9IFN0cmluZyh2YWwpOwogICAgaW5wLmRpc3BhdGNoRXZlbnQobmV3IEV2'
+      'ZW50KCdpbnB1dCcsIHsgYnViYmxlczogdHJ1ZSB9KSk7CiAgICBpbnAuZGlzcGF0Y2hFdmVudChuZXcgRXZlbnQoJ2NoYW5n'
+      'ZScsIHsgYnViYmxlczogdHJ1ZSB9KSk7CiAgfTsKICBjb25zdCB0YXAgPSAoZWwpID0+IHsKICAgIGlmICghZWwpIHJldHVy'
+      'biBmYWxzZTsKICAgIHRyeSB7IGVsLnNjcm9sbEludG9WaWV3KHsgYmVoYXZpb3I6ICdpbnN0YW50JywgYmxvY2s6ICdjZW50'
+      'ZXInLCBpbmxpbmU6ICdjZW50ZXInIH0pOyB9IGNhdGNoIChfKSB7fQogICAgY29uc3QgciA9IGVsLmdldEJvdW5kaW5nQ2xp'
+      'ZW50UmVjdCgpOwogICAgY29uc3QgY3ggPSByLmxlZnQgKyByLndpZHRoIC8gMjsKICAgIGNvbnN0IGN5ID0gci50b3AgKyBy'
+      'LmhlaWdodCAvIDI7CiAgICBmb3IgKGNvbnN0IGV2IG9mIFsncG9pbnRlcmRvd24nLCAnbW91c2Vkb3duJywgJ21vdXNldXAn'
+      'LCAnY2xpY2snXSkgewogICAgICB0cnkgewogICAgICAgIGVsLmRpc3BhdGNoRXZlbnQobmV3IE1vdXNlRXZlbnQoZXYsIHsK'
+      'ICAgICAgICAgIGJ1YmJsZXM6IHRydWUsIGNhbmNlbGFibGU6IHRydWUsIHZpZXc6IHdpbmRvdywgY2xpZW50WDogY3gsIGNs'
+      'aWVudFk6IGN5CiAgICAgICAgfSkpOwogICAgICB9IGNhdGNoIChfKSB7fQogICAgfQogICAgdHJ5IHsgZWwuY2xpY2soKTsg'
+      'fSBjYXRjaCAoXykge30KICAgIHJldHVybiB0cnVlOwogIH07CiAgY29uc3QgZG9jcyA9ICgpID0+IHsKICAgIGNvbnN0IGxp'
+      'c3QgPSBbZG9jdW1lbnRdOwogICAgZm9yIChjb25zdCBmIG9mIEFycmF5LmZyb20oZG9jdW1lbnQucXVlcnlTZWxlY3RvckFs'
+      'bCgnaWZyYW1lJykpKSB7CiAgICAgIHRyeSB7IGlmIChmLmNvbnRlbnREb2N1bWVudCkgbGlzdC5wdXNoKGYuY29udGVudERv'
+      'Y3VtZW50KTsgfSBjYXRjaCAoXykge30KICAgIH0KICAgIHJldHVybiBsaXN0OwogIH07CiAgY29uc3Qgbm9ybSA9IChlbCkg'
+      'PT4gKChlbC5pbm5lclRleHQgfHwgZWwudGV4dENvbnRlbnQgfHwgJycpKS5yZXBsYWNlKC9ccysvZywgJyAnKS50cmltKCku'
+      'dG9VcHBlckNhc2UoKTsKCiAgbGV0IHBpY2tlZERvYyA9IG51bGw7CiAgbGV0IHBpY2tlZCA9IGZhbHNlOwogIGZvciAoY29u'
+      'c3QgZCBvZiBkb2NzKCkpIHsKICAgIGNvbnN0IGNhbmRzID0gQXJyYXkuZnJvbShkLnF1ZXJ5U2VsZWN0b3JBbGwoJ2J1dHRv'
+      'biwgZGl2LCBzcGFuLCBhLCBwLCBsaSwgbGFiZWwnKSkuZmlsdGVyKHZpc2libGUpOwogICAgY29uc3QgbWF0Y2hlcyA9IGNh'
+      'bmRzLmZpbHRlcihlbCA9PiB7CiAgICAgIGNvbnN0IHQgPSBub3JtKGVsKTsKICAgICAgcmV0dXJuIHQgPT09IHRhcmdldCB8'
+      'fCB0LnN0YXJ0c1dpdGgodGFyZ2V0ICsgJyAnKSB8fCB0LmVuZHNXaXRoKCcgJyArIHRhcmdldCkgfHwgdC5pbmNsdWRlcygn'
+      'U0VMRUNUICcgKyB0YXJnZXQpOwogICAgfSk7CiAgICBpZiAobWF0Y2hlcy5sZW5ndGggPiAwKSB7CiAgICAgIG1hdGNoZXMu'
+      'c29ydCgoYSwgYikgPT4gKGEuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCkud2lkdGggKiBhLmdldEJvdW5kaW5nQ2xpZW50UmVj'
+      'dCgpLmhlaWdodCkgLSAoYi5nZXRCb3VuZGluZ0NsaWVudFJlY3QoKS53aWR0aCAqIGIuZ2V0Qm91bmRpbmdDbGllbnRSZWN0'
+      'KCkuaGVpZ2h0KSk7CiAgICAgIGlmICh0YXAobWF0Y2hlc1swXSkpIHsKICAgICAgICBwaWNrZWQgPSB0cnVlOwogICAgICAg'
+      'IHBpY2tlZERvYyA9IGQ7CiAgICAgICAgYnJlYWs7CiAgICAgIH0KICAgIH0KICB9CiAgaWYgKCFwaWNrZWQpIHJldHVybiAn'
+      'Tk9fTUFUQ0gnOwogIGF3YWl0IHdhaXQoMTIwKTsKCiAgY29uc3Qgc2NhbkRvY3MgPSBwaWNrZWREb2MgPyBbcGlja2VkRG9j'
+      'LCAuLi5kb2NzKCkuZmlsdGVyKHggPT4geCAhPT0gcGlja2VkRG9jKV0gOiBkb2NzKCk7CiAgZm9yIChjb25zdCBkIG9mIHNj'
+      'YW5Eb2NzKSB7CiAgICBjb25zdCB2aXNJbnB1dHMgPSBBcnJheS5mcm9tKGQucXVlcnlTZWxlY3RvckFsbCgnaW5wdXQnKSku'
+      'ZmlsdGVyKGlucCA9PgogICAgICB2aXNpYmxlKGlucCkgJiYgKGlucC50eXBlID09PSAnbnVtYmVyJyB8fCBpbnAudHlwZSA9'
+      'PT0gJ3RleHQnIHx8IGlucC5pbnB1dE1vZGUgPT09ICdudW1lcmljJyB8fCBpbnAucGF0dGVybiA9PT0gJ1swLTldKicpCiAg'
+      'ICApOwogICAgaWYgKHZpc0lucHV0cy5sZW5ndGggPj0gMSkgewogICAgICBzZXRJbnB1dFZhbCh2aXNJbnB1dHNbMF0sIGFt'
+      'dFN0cik7CiAgICB9CiAgICBmb3IgKGxldCBpID0gMTsgaSA8IHZpc0lucHV0cy5sZW5ndGg7IGkrKykgewogICAgICBzZXRJ'
+      'bnB1dFZhbCh2aXNJbnB1dHNbaV0sICcxJyk7CiAgICB9CgogICAgY29uc3QgbW9kYWxFbHMgPSBBcnJheS5mcm9tKGQucXVl'
+      'cnlTZWxlY3RvckFsbCgnYnV0dG9uLCBkaXYsIHNwYW4sIGEnKSkuZmlsdGVyKHZpc2libGUpOwogICAgY29uc3QgYW10QnRu'
+      'ID0gbW9kYWxFbHMuZmluZChlbCA9PiBub3JtKGVsKS5yZXBsYWNlKC9eW+KCuVJTLlxzXSsvLCAnJykgPT09IGFtdFN0cik7'
+      'CiAgICBpZiAoYW10QnRuKSB0YXAoYW10QnRuKTsKCiAgICBjb25zdCB4MUJ0biA9IG1vZGFsRWxzLmZpbmQoZWwgPT4gewog'
+      'ICAgICBjb25zdCB0ID0gbm9ybShlbCk7CiAgICAgIHJldHVybiB0ID09PSAnWDEnIHx8IHQgPT09ICcxWCc7CiAgICB9KTsK'
+      'ICAgIGlmICh4MUJ0bikgdGFwKHgxQnRuKTsKICB9CiAgYXdhaXQgd2FpdCgxMDApOwoKICBmb3IgKGNvbnN0IGQgb2Ygc2Nh'
+      'bkRvY3MpIHsKICAgIGNvbnN0IGJ0bnMgPSBBcnJheS5mcm9tKGQucXVlcnlTZWxlY3RvckFsbCgnYnV0dG9uLCBkaXYsIHNw'
+      'YW4sIGEnKSkuZmlsdGVyKHZpc2libGUpOwogICAgY29uc3Qgc3VibWl0QnRuID0gYnRucy5maW5kKGVsID0+IHsKICAgICAg'
+      'Y29uc3QgdCA9IG5vcm0oZWwpOwogICAgICBjb25zdCByID0gZWwuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCk7CiAgICAgIHJl'
+      'dHVybiAoci53aWR0aCAqIHIuaGVpZ2h0KSA8IDUwMDAwICYmICgKICAgICAgICB0LnN0YXJ0c1dpdGgoJ1RPVEFMIEFNT1VO'
+      'VCcpIHx8IHQuaW5jbHVkZXMoJ0NPTkZJUk0nKSB8fCB0LmluY2x1ZGVzKCdQTEFDRSBCRVQnKSB8fAogICAgICAgIHQuaW5j'
+      'bHVkZXMoJ1NVQk1JVCcpIHx8IHQgPT09ICdCRVQnIHx8IHQgPT09ICdCRVQgTk9XJyB8fCB0LmluY2x1ZGVzKCdCVVknKQog'
+      'ICAgICApOwogICAgfSk7CiAgICBpZiAoc3VibWl0QnRuICYmIHRhcChzdWJtaXRCdG4pKSByZXR1cm4gJ0NMSUNLRURfQ09O'
+      'RklSTSc7CiAgfQogIHJldHVybiAnQ0xJQ0tFRF9QSUNLJzsKfSkoKTs=';
 
   ConfigBoxValues _config = const ConfigBoxValues(
     intervalKey: 'wingo30sec',
@@ -50,7 +107,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
   String _liveSignal = 'STANDBY';
   String _periodLabel = '----';
   int _secLeft = 13;
-  final double _walletBalance = 100.0;
+  double _walletBalance = 100.0;
   double _currentBet = 100.0;
   double _totalProfit = 0.0;
   int _wins = 0;
@@ -71,6 +128,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
     _currentBet = _config.baseStake;
     _webController = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) => _syncBalanceFromWebView()))
       ..loadRequest(Uri.parse(widget.initialUrl));
 
     _runner = TkgSettlementRunner(
@@ -112,6 +170,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
       if (!mounted) return;
       setState(() {
         if (_isRunning) _runtimeSec += 1;
+        if (_runtimeSec % 2 == 0) { _syncBalanceFromWebView(); }
         if (_secLeft <= 1) {
           _secLeft = _durationSec;
         } else {
@@ -136,12 +195,12 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
   Future<String> _fetchLiveSignal() async {
     try {
       final client = HttpClient();
-      client.connectionTimeout = const Duration(seconds: 4);
+      client.connectionTimeout = const Duration(milliseconds: 2500);
       final url = _durationSec == 60
           ? 'https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json?pageNo=1&pageSize=10'
           : 'https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json?pageNo=1&pageSize=10';
       final req = await client.getUrl(Uri.parse(url));
-      final resp = await req.close().timeout(const Duration(seconds: 4));
+      final resp = await req.close().timeout(const Duration(milliseconds: 2500));
       if (resp.statusCode == 200) {
         final body = await resp.transform(utf8.decoder).join();
         final decoded = jsonDecode(body);
@@ -166,6 +225,23 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
     if (m == 'COLOR') return _stepIndex % 2 == 0 ? 'GREEN' : 'RED';
     const pool = ['BIG', 'GREEN', 'SMALL', 'RED'];
     return pool[(_totalBets + _stepIndex + Random().nextInt(2)) % pool.length];
+  }
+
+  
+  Future<void> _syncBalanceFromWebView() async {
+    try {
+      const js = r'''(() => {
+        const txt = (document.body && document.body.innerText) ? document.body.innerText : '';
+        const m = txt.match(/(?:Balance|Wallet|₹|INR)[^\d]{0,16}([\d,]+(?:\.\d{1,2})?)/i);
+        return m ? m[1].replace(/,/g, '') : '';
+      })();''';
+      final raw = await _webController.runJavaScriptReturningResult(js);
+      final cleaned = raw.toString().replaceAll('"', '').trim();
+      final parsed = double.tryParse(cleaned);
+      if (parsed != null && parsed >= 0 && mounted) {
+        setState(() => _walletBalance = parsed);
+      }
+    } catch (_) {}
   }
 
   Future<String> _executeDirectDomBet({required String option, required double amount}) async {
@@ -885,28 +961,34 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
   }
 
   Widget _buildStatsOrHistoryTab(bool isHistory) {
+    final rows = <String>[
+      'Last Round: $_periodLabel • $_liveSignal • ₹${_currentBet.toStringAsFixed(0)}',
+      'Status: $_statusLine',
+    ];
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        _neonCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                isHistory ? 'ROUND & DOM EXECUTION LOG' : 'ENGINE TELEMETRY',
-                style: const TextStyle(color: Color(0xFF00E5FF), fontSize: 14, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 10),
-              Text('Latest Status: $_statusLine', style: const TextStyle(color: Colors.white)),
-              const SizedBox(height: 6),
-              Text('Period: $_periodLabel • Signal: $_liveSignal • Stake: ₹${_currentBet.toStringAsFixed(0)}',
-                  style: const TextStyle(color: Color(0xFF9BB0CC))),
-              const SizedBox(height: 6),
-              Text('Total Bets: $_totalBets • Wins: $_wins • Profit: ₹${_totalProfit.toStringAsFixed(0)}',
-                  style: const TextStyle(color: Color(0xFF9EFF1A))),
-            ],
+        if (isHistory)
+          MarkedHistorySection(
+            latestStatus: _statusLine,
+            period: _periodLabel,
+            signal: _liveSignal,
+            stake: _currentBet,
+            totalBets: _totalBets,
+            wins: _wins,
+            profit: _totalProfit,
+            entries: rows,
+          )
+        else
+          MarkedStatusStatsSection(
+            latestStatus: _statusLine,
+            period: _periodLabel,
+            signal: _liveSignal,
+            stake: _currentBet,
+            totalBets: _totalBets,
+            wins: _wins,
+            profit: _totalProfit,
           ),
-        ),
       ],
     );
   }
@@ -915,34 +997,32 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        _neonCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('ENGINE CONFIG', style: TextStyle(color: Color(0xFF00E5FF), fontSize: 14, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 10),
-              ConfigBoxWidget(
-                initial: _config,
-                onChanged: (v) => setState(() {
-                  _config = v;
-                  _baseBetCtrl.text = v.baseStake.toStringAsFixed(0);
-                  _multCtrl.text = v.multiplier.toString();
-                  _currentBet = _computeBetAmount();
-                }),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => PredictionPanel(onPredictionComplete: (_) {})),
-                  );
-                },
-                icon: const Icon(Icons.auto_graph, color: Color(0xFF00E5FF)),
-                label: const Text('Open Prediction Panel', style: TextStyle(color: Colors.white)),
-              ),
-            ],
-          ),
+        MarkedProfileConfigSection(
+          onConfigChanged: (cfg) {
+            setState(() {
+              final intervalStr = '${cfg['interval'] ?? 'WinGo 30s'}';
+              final nextDur = intervalStr.contains('1m') ? 60 : 30;
+              final nextBase = (cfg['baseStake'] as double?) ?? _config.baseStake;
+              final nextMult = (cfg['multiplier'] as double?) ?? _config.multiplier;
+              final nextSteps = (cfg['maxSteps'] as int?) ?? _config.maxSteps;
+              _config = ConfigBoxValues(
+                intervalKey: nextDur == 60 ? 'wingo1min' : 'wingo30sec',
+                baseStake: nextBase,
+                multiplier: nextMult,
+                maxSteps: nextSteps,
+              );
+              _durationSec = nextDur;
+              _baseBetCtrl.text = nextBase.toStringAsFixed(0);
+              _multCtrl.text = nextMult.toString();
+              _currentBet = _computeBetAmount();
+            });
+          },
+          onOpenPredictionPanel: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => PredictionPanel(onPredictionComplete: (_) {})),
+            );
+          },
         ),
       ],
     );
