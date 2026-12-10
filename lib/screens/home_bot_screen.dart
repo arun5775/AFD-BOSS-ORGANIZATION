@@ -1010,6 +1010,7 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
                 baseStake: nextBase,
                 multiplier: nextMult,
                 maxSteps: nextSteps,
+                lockMarketDuringRun: (cfg['lockMarketDuringRun'] as bool?) ?? true,
               );
               _durationSec = nextDur;
               _baseBetCtrl.text = nextBase.toStringAsFixed(0);
