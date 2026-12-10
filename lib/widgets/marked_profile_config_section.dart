@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class MarkedProfileConfigSection extends StatefulWidget {
   final VoidCallback? onOpenPredictionPanel;
-  final ValueChanged>? onConfigChanged;
+  final ValueChanged<Map<String, dynamic>>? onConfigChanged;
 
   const MarkedProfileConfigSection({
     super.key,
