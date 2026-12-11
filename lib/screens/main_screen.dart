@@ -22,19 +22,7 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _pages[_selectedIndex]
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.web_outlined),
-            selectedIcon: Icon(Icons.web),
-            label: 'Explore',
-          ),
-        ],
-      ),
+      body: _pages[_selectedIndex],
     );
   }
 }
