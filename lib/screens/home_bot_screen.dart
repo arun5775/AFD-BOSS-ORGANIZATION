@@ -281,7 +281,8 @@ class _HomeBotScreenState extends State<HomeBotScreen> {
       if (mounted) {
         setState(() {
           _statusBadge = domCode.startsWith('CLICKED') ? 'LIVE' : 'DOM';
-          _statusLine = 'DOM: $domCode • $pick ₹${stake.toStringAsFixed(0)}';
+          final cleanDom = (domCode.isEmpty || domCode == '{}') ? 'ACTIVE' : domCode;
+            _statusLine = '$pick ₹${stake.toStringAsFixed(0)} • $cleanDom';
         });
       }
     } finally {
